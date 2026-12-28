@@ -1,27 +1,1717 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta
-      http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
-    />
-    <title>$EPH Token Hub</title>
-    <script type="module" crossorigin>(function(){const e=document.createElement("link").relList;if(e&&e.supports&&e.supports("modulepreload"))return;for(const s of document.querySelectorAll('link[rel="modulepreload"]'))i(s);new MutationObserver(s=>{for(const o of s)if(o.type==="childList")for(const r of o.addedNodes)r.tagName==="LINK"&&r.rel==="modulepreload"&&i(r)}).observe(document,{childList:!0,subtree:!0});function n(s){const o={};return s.integrity&&(o.integrity=s.integrity),s.referrerPolicy&&(o.referrerPolicy=s.referrerPolicy),s.crossOrigin==="use-credentials"?o.credentials="include":s.crossOrigin==="anonymous"?o.credentials="omit":o.credentials="same-origin",o}function i(s){if(s.ep)return;s.ep=!0;const o=n(s);fetch(s.href,o)}})();const m=10n**18n,at="0xc1A5D2A623C44408553Fe720570530e1710b9F46",hn=[1,31337],Q=[{id:0,name:"Flexible",days:0,weightBps:1e4,label:"Flexible 1.0x"},{id:1,name:"90 days",days:90,weightBps:15e3,label:"90d 1.5x"},{id:2,name:"365 days",days:365,weightBps:2e4,label:"365d 2.0x"}],P=[{id:0,name:"8141/7702 Relayer",minBond:5000n*m,detail:"Submits EIP-8141 frames and EIP-7702 delegated transactions for users."},{id:1,name:"PIR Node",minBond:5000n*m,detail:"Answers private information retrieval queries for stealth scanning."},{id:2,name:"ZK Prover/ASP",minBond:10000n*m,detail:"Produces association set and innocence proofs."},{id:3,name:"Keystore Sync",minBond:5000n*m,detail:"Relays keystore sync data between clients."},{id:4,name:"XMSS Witness",minBond:5000n*m,detail:"Publishes XMSS signature witnesses."}],pt=[0n,2000n*m,10000n*m,100000n*m],ge=["Standard","Builder","Wallet","Swarm"],be=[0,2500,6e3,1e4],pn=[50,500,5e3,5e4],mn=["Standard inclusion","Priority lane","High-priority FOCIL/8141 lane","Top FOCIL/8141 priority"];function we(t){return t>=pt[3]?3:t>=pt[2]?2:t>=pt[1]?1:0}function yn(t,e){const n=we(t),i=be[n];return{netFee:e-e*BigInt(i)/10000n,discountBps:i,tier:n}}function dt(t){const e=we(t);return{tier:e,name:ge[e],discountBps:be[e],pirQueriesPerDay:pn[e],lane:mn[e],nextTierAt:e<3?pt[e+1]:null}}function gn(t,e,n){const{discountBps:i}=yn(t,n);return BigInt(Math.max(0,Math.floor(e)))*30n*n*BigInt(i)/10000n}function Jt(t){const e=t*4000n/10000n,n=t*5000n/10000n,i=t-e-n;return{operator:e,stakers:n,insurance:i,supplyReduction:0n}}function Y(t){const e=t.trim().replace(/,/g,"");if(!/^\d*(\.\d*)?$/.test(e)||e===""||e===".")return null;const[n,i=""]=e.split(".");return i.length>18?null:BigInt(n||"0")*m+BigInt((i+"0".repeat(18)).slice(0,18))}function y(t,e=4){const n=t<0n,i=n?-t:t,s=i/m,o=(i%m).toString().padStart(18,"0").slice(0,e).replace(/0+$/,""),r=s.toString().replace(/\B(?=(\d{3})+(?!\d))/g,",");return(n?"-":"")+r+(o?"."+o:"")}function Ct(t){return y(t,6)}function W(t){return t.simulation?null:t.connected?t.chainId===null||!hn.includes(t.chainId)?"Wrong network: switch to Ethereum Mainnet or Local Anvil":null:"Wallet not connected"}function ve(t){return t.amount===null?"Enter an amount":t.amount<=0n?"Amount must be greater than 0":t.amount>t.balance?"Insufficient $EPH balance":t.needsApproval&&t.allowance!==void 0&&t.allowance<t.amount?"Approval needed":null}function bn(t,e){return W(t)??ve(e)}function wn(t,e,n,i){const s=W(t);return s||(e?i<n?"Lock not expired":null:"Position already closed")}function vn(t,e,n){const i=W(t);return i||(e===0n&&n===0n?"Nothing to claim":null)}function En(t,e,n){const i=W(t)??ve(e);return i||(n?"Unbond pending: complete it first":null)}function An(t,e,n){const i=W(t);return i||(n?"Unbond already pending":e===0n?"No active bond for this role":null)}function Sn(t,e,n,i){const s=W(t);return s||(e===0n?"No unbond requested":i<n?"7 day unbonding period not finished":null)}const Qt={Ready:0,Approving:1,Submitting:2,Confirmed:3,Failed:3};function xn(t,e){return t==="Confirmed"||t==="Failed"?e==="Ready"?"Ready":t:e==="Failed"?"Failed":Qt[e]>Qt[t]?e:t}function kn(t,e){return t==="Failed"?"Failed: "+(e||"transaction was not confirmed"):t}function Bn(t,e){return[{...e,status:"Confirmed"},...t].slice(0,50)}function $n(t){if(!t)return[];try{const e=JSON.parse(t);return Array.isArray(e)?e.filter(n=>n&&n.status==="Confirmed"&&typeof n.id=="string"&&typeof n.action=="string"):[]}catch{return[]}}const Ft="0% Burn / 100% Real Yield & Collateral",q=10n**27n,Ee=86400;function Ae(t=Math.floor(Date.now()/1e3)){return{now:t,wallet:250000n*m,totalSupply:1000000000n*m,positions:[],bonds:P.map(()=>({active:0n,unbonding:0n,availableAt:0})),totalWeight:0n,accEth:0n,accEph:0n,ethPaid:0n,ephPaid:0n,ethAccrued:0n,ephAccrued:0n,undistributedEth:0n,undistributedEph:0n,notifiedEth:0n,notifiedEph:0n,insuranceSlashed:0n,insuranceFeeEph:0n,insuranceEth:0n,claimsPaid:0n,operatorPoolEth:0n,operatorPoolEph:0n,routedEth:0n,routedEph:0n,allowanceStaking:0n,allowanceBonds:0n}}function Se(t){return t.positions.reduce((e,n)=>e+(n.open?n.weight:0n),0n)}function Dt(t){const e=Se(t);t.ethAccrued+=e*(t.accEth-t.ethPaid)/q,t.ephAccrued+=e*(t.accEph-t.ephPaid)/q,t.ethPaid=t.accEth,t.ephPaid=t.accEph}function In(t){t.totalWeight!==0n&&(t.undistributedEth!==0n&&(t.accEth+=t.undistributedEth*q/t.totalWeight,t.undistributedEth=0n),t.undistributedEph!==0n&&(t.accEph+=t.undistributedEph*q/t.totalWeight,t.undistributedEph=0n))}function xe(t,e){e==="staking"?t.allowanceStaking=(1n<<256n)-1n:t.allowanceBonds=(1n<<256n)-1n}function Pn(t,e,n){if(e<=0n)throw new Error("Amount must be greater than 0");if(e>t.wallet)throw new Error("Insufficient $EPH balance");if(t.allowanceStaking<e)throw new Error("Approval needed");Dt(t),t.wallet-=e;const i=Q[n],s=e*BigInt(i.weightBps)/10000n,o=t.positions.length;return t.positions.push({id:o,amount:e,weight:s,tier:n,startTime:t.now,unlockTime:t.now+i.days*Ee,open:!0}),t.totalWeight+=s,In(t),o}function Tn(t,e){const n=t.positions[e];if(!n||!n.open)throw new Error("Position already closed");if(t.now<n.unlockTime)throw new Error("Lock not expired");Dt(t),n.open=!1,t.totalWeight-=n.weight,t.wallet+=n.amount}function Mn(t){const e=Se(t);return{eth:t.ethAccrued+e*(t.accEth-t.ethPaid)/q,eph:t.ephAccrued+e*(t.accEph-t.ephPaid)/q}}function Nn(t){Dt(t);const e=t.ethAccrued,n=t.ephAccrued;if(e===0n&&n===0n)throw new Error("Nothing to claim");return t.ethAccrued=0n,t.ephAccrued=0n,t.wallet+=n,{eth:e,eph:n}}function ke(t){return t.positions.reduce((e,n)=>e+(n.open?n.amount:0n),0n)}function Be(t){return t.bonds.reduce((e,n)=>e+n.active+n.unbonding,0n)}function Rn(t,e,n){if(n<=0n)throw new Error("Amount must be greater than 0");if(n>t.wallet)throw new Error("Insufficient $EPH balance");if(t.allowanceBonds<n)throw new Error("Approval needed");if(t.bonds[e].unbonding!==0n)throw new Error("Unbond pending: complete it first");t.wallet-=n,t.bonds[e].active+=n}function zn(t,e){const n=t.bonds[e];if(n.unbonding!==0n)throw new Error("Unbond already pending");if(n.active===0n)throw new Error("No active bond for this role");n.unbonding=n.active,n.active=0n,n.availableAt=t.now+7*Ee}function On(t,e){const n=t.bonds[e];if(n.unbonding===0n)throw new Error("No unbond requested");if(t.now<n.availableAt)throw new Error("7 day unbonding period not finished");t.wallet+=n.unbonding,n.unbonding=0n,n.availableAt=0}function Un(t,e,n=1e3){const i=t.bonds[e],o=(i.active+i.unbonding)*BigInt(n)/10000n;if(o===0n)throw new Error("No bond to slash for this role");const r=o>i.active?i.active:o;return i.active-=r,i.unbonding-=o-r,t.insuranceSlashed+=o,o}function Hn(t,e,n){const i=t.totalSupply,s=Jt(e),o=Jt(n);if(t.operatorPoolEph+=s.operator,t.operatorPoolEth+=o.operator,t.insuranceFeeEph+=s.insurance,t.insuranceEth+=o.insurance,t.routedEph+=e,t.routedEth+=n,t.notifiedEph+=s.stakers,t.notifiedEth+=o.stakers,t.totalWeight===0n?(t.undistributedEph+=s.stakers,t.undistributedEth+=o.stakers):(t.accEph+=s.stakers*q/t.totalWeight,t.accEth+=o.stakers*q/t.totalWeight),t.totalSupply!==i)throw new Error("supply changed")}function Ln(t){return ke(t)+Be(t)}function Cn(t){return JSON.stringify(t,(e,n)=>typeof n=="bigint"?n.toString()+"n":n)}function Fn(t){if(!t)return null;try{const e=JSON.parse(t,(n,i)=>typeof i=="string"&&/^-?\d+n$/.test(i)?BigInt(i.slice(0,-1)):i);return typeof e!="object"||e===null||!Array.isArray(e.positions)?null:e}catch{return null}}function Dn(t,e){return t.exec(e)?.groups}const Zt=/^tuple(?<array>(\[(\d*)\])*)$/;function Nt(t){let e=t.type;if(Zt.test(t.type)&&"components"in t){e="(";const n=t.components.length;for(let s=0;s<n;s++){const o=t.components[s];e+=Nt(o),s<n-1&&(e+=", ")}const i=Dn(Zt,t.type);return e+=`)${i?.array||""}`,Nt({...t,type:e})}return"indexed"in t&&t.indexed&&(e=`${e} indexed`),t.name?`${e} ${t.name}`:e}function it(t){let e="";const n=t.length;for(let i=0;i<n;i++){const s=t[i];e+=Nt(s),i!==n-1&&(e+=", ")}return e}function $e(t){return t.type==="function"?`function ${t.name}(${it(t.inputs)})${t.stateMutability&&t.stateMutability!=="nonpayable"?` ${t.stateMutability}`:""}${t.outputs?.length?` returns (${it(t.outputs)})`:""}`:t.type==="event"?`event ${t.name}(${it(t.inputs)})`:t.type==="error"?`error ${t.name}(${it(t.inputs)})`:t.type==="constructor"?`constructor(${it(t.inputs)})${t.stateMutability==="payable"?" payable":""}`:t.type==="fallback"?`fallback() external${t.stateMutability==="payable"?" payable":""}`:"receive() external payable"}function Rt(t,{includeName:e=!1}={}){if(t.type!=="function"&&t.type!=="event"&&t.type!=="error")throw new Zn(t.type);return`${t.name}(${_t(t.inputs,{includeName:e})})`}function _t(t,{includeName:e=!1}={}){return t?t.map(n=>_n(n,{includeName:e})).join(e?", ":","):""}function _n(t,{includeName:e}){return t.type.startsWith("tuple")?`(${_t(t.components,{includeName:e})})${t.type.slice(5)}`:t.type+(e&&t.name?` ${t.name}`:"")}function I(t){return typeof t=="string"&&t.startsWith("0x")?Math.ceil((t.length-2)/2):t.length}const Ie="2.58.15";let Bt={getDocsUrl:({docsBaseUrl:t,docsPath:e="",docsSlug:n})=>e?`${t??"https://viem.sh"}${e}${n?`#${n}`:""}`:void 0,version:`viem@${Ie}`};class h extends Error{details;docsPath;metaMessages;shortMessage;version;name="BaseError";constructor(e,n={}){const i=n.cause instanceof h?n.cause.details:n.cause?.message?n.cause.message:n.details,s=n.cause instanceof h&&n.cause.docsPath||n.docsPath,o=Bt.getDocsUrl?.({...n,docsPath:s}),r=[e||"An error occurred.","",...n.metaMessages?[...n.metaMessages,""]:[],...o?[`Docs: ${o}`]:[],...i?[`Details: ${i}`]:[],...Bt.version?[`Version: ${Bt.version}`]:[]].join(`
-`);super(r,n.cause?{cause:n.cause}:void 0),this.details=i,this.docsPath=s,this.metaMessages=n.metaMessages,this.name=n.name??this.name,this.shortMessage=e,this.version=Ie}walk(e){return Pe(this,e)}}function Pe(t,e){return e?.(t)?t:t&&typeof t=="object"&&"cause"in t&&t.cause!==void 0?Pe(t.cause,e):e?null:t}class Wn extends h{data;params;size;constructor({data:e,params:n,size:i}){super([`Data size of ${i} bytes is too small for given parameters.`].join(`
-`),{metaMessages:[`Params: (${_t(n,{includeName:!0})})`,`Data:   ${e} (${i} bytes)`],name:"AbiDecodingDataSizeTooSmallError"}),this.data=e,this.params=n,this.size=i}}class qn extends h{constructor({cause:e}={}){super('Cannot decode zero data ("0x") with ABI parameters.',{name:"AbiDecodingZeroDataError",cause:e})}}class jn extends h{constructor({expectedLength:e,givenLength:n,type:i}){super([`ABI encoding array length mismatch for type ${i}.`,`Expected length: ${e}`,`Given length: ${n}`].join(`
-`),{name:"AbiEncodingArrayLengthMismatchError"})}}class Vn extends h{constructor({expectedSize:e,value:n}){super(`Size of bytes "${n}" (bytes${I(n)}) does not match expected size (bytes${e}).`,{name:"AbiEncodingBytesSizeMismatchError"})}}class Xn extends h{constructor({expectedLength:e,givenLength:n}){super(["ABI encoding params/values length mismatch.",`Expected length (params): ${e}`,`Given length (values): ${n}`].join(`
-`),{name:"AbiEncodingLengthMismatchError"})}}class gt extends h{constructor(e,{docsPath:n}={}){super([`Function ${e?`"${e}" `:""}not found on ABI.`,"Make sure you are using the correct ABI and that the function exists on it."].join(`
-`),{docsPath:n,name:"AbiFunctionNotFoundError"})}}class Gn extends h{constructor(e,{docsPath:n}){super([`Function "${e}" does not contain any \`outputs\` on ABI.`,"Cannot decode function result without knowing what the parameter types are.","Make sure you are using the correct ABI and that the function exists on it."].join(`
-`),{docsPath:n,name:"AbiFunctionOutputsNotFoundError"})}}class Kn extends h{constructor(e,n){super("Found ambiguous types in overloaded ABI items.",{metaMessages:[`\`${e.type}\` in \`${Rt(e.abiItem)}\`, and`,`\`${n.type}\` in \`${Rt(n.abiItem)}\``,"","These types encode differently and cannot be distinguished at runtime.","Remove one of the ambiguous items in the ABI."],name:"AbiItemAmbiguityError"})}}class Jn extends h{constructor(e,{docsPath:n}){super([`Type "${e}" is not a valid encoding type.`,"Please provide a valid ABI type."].join(`
-`),{docsPath:n,name:"InvalidAbiEncodingTypeError"})}}class Te extends h{constructor(e,{docsPath:n}){super([`Type "${e}" is not a valid decoding type.`,"Please provide a valid ABI type."].join(`
-`),{docsPath:n,name:"InvalidAbiDecodingTypeError"})}}class Qn extends h{constructor(e){super([`Value "${e}" is not a valid array.`].join(`
-`),{name:"InvalidArrayError"})}}class Zn extends h{constructor(e){super([`"${e}" is not a valid definition type.`,'Valid types: "function", "event", "error"'].join(`
-`),{name:"InvalidDefinitionTypeError"})}}function tt(t,{even:e=!1,strict:n=!0}={}){return!t||typeof t!="string"||e&&t.length%2!==0?!1:n?/^0x[0-9a-fA-F]*$/.test(t):t.startsWith("0x")}class Yn extends h{constructor({offset:e,position:n,size:i}){super(`Slice ${n==="start"?"starting":"ending"} at offset "${e}" is out-of-bounds (size: ${i}).`,{name:"SliceOffsetOutOfBoundsError"})}}class Me extends h{constructor({size:e,targetSize:n,type:i}){super(`${i.charAt(0).toUpperCase()}${i.slice(1).toLowerCase()} size (${e}) exceeds padding size (${n}).`,{name:"SizeExceedsPaddingSizeError"})}}function ft(t,{dir:e,size:n=32}={}){return typeof t=="string"?mt(t,{dir:e,size:n}):ti(t,{dir:e,size:n})}function mt(t,{dir:e,size:n=32}={}){if(n===null)return t;const i=t.startsWith("0x")?t.slice(2):t.replace("0x","");if(i.length>n*2)throw new Me({size:Math.ceil(i.length/2),targetSize:n,type:"hex"});return`0x${i[e==="right"?"padEnd":"padStart"](n*2,"0")}`}function ti(t,{dir:e,size:n=32}={}){if(n===null)return t;if(t.length>n)throw new Me({size:t.length,targetSize:n,type:"bytes"});const i=new Uint8Array(n);if(Number.isSafeInteger(n))return t.length>0&&i.set(t,e==="right"?0:n-t.length),i;for(let s=0;s<n;s++){const o=e==="right";i[o?s:n-s-1]=t[o?s:t.length-s-1]}return i}class Wt extends h{constructor({max:e,min:n,signed:i,size:s,value:o}){super(`Number "${o}" is not in safe ${s?`${s*8}-bit ${i?"signed":"unsigned"} `:""}integer range ${e?`(${n} to ${e})`:`(above ${n})`}`,{name:"IntegerOutOfRangeError"})}}class ei extends h{constructor(e){super(`Bytes value "${e}" is not a valid boolean. The bytes array must contain a single byte of either a 0 or 1 value.`,{name:"InvalidBytesBooleanError"})}}class ni extends h{constructor({givenSize:e,maxSize:n}){super(`Size cannot exceed ${n} bytes. Given size: ${e} bytes.`,{name:"SizeOverflowError"})}}function ii(t,{dir:e="left"}={}){if(typeof t=="string"){let s=t.startsWith("0x")?t.slice(2):t.replace("0x",""),o=0;if(e==="left"){for(;o<s.length-1&&s.charCodeAt(o)===48;)o++;s=s.slice(o)}else{for(;o<s.length-2&&s.charCodeAt(s.length-o-1)===48&&s.charCodeAt(s.length-o-2)===48;)o+=2;s=s.slice(0,s.length-o)}return s.length===1&&e==="right"&&(s=`${s}0`),`0x${s.length%2===1?`0${s}`:s}`}const n=t;let i=0;if(e==="left"){for(;i<n.length-1&&n[i]===0;)i++;return n.slice(i)}for(;i<n.length-1&&n[n.length-i-1]===0;)i++;return n.slice(0,n.length-i)}function z(t,{size:e}){if(I(t)>e)throw new ni({givenSize:I(t),maxSize:e})}function si(t,e={}){const{signed:n}=e;e.size&&z(t,{size:e.size});const i=BigInt(t);if(!n)return i;const s=Math.ceil((t.length-2)/2),o=(1n<<BigInt(s)*8n-1n)-1n;return i<=o?i:typeof t=="string"&&t.startsWith("0x")?BigInt.asIntN(s*8,i):i-BigInt(`0x${"f".padStart(s*2,"f")}`)-1n}function oi(t,e={}){const{signed:n,size:i}=e;if(!n&&!i&&typeof t=="string"&&t.startsWith("0x")){const r=Number(t);if(Number.isSafeInteger(r))return r}const s=si(t,e),o=Number(s);if(!Number.isSafeInteger(o))throw new Wt({max:`${Number.MAX_SAFE_INTEGER}`,min:`${Number.MIN_SAFE_INTEGER}`,signed:n,size:i,value:`${s}n`});return o}const ri=Array.from({length:256},(t,e)=>e.toString(16).padStart(2,"0")),Yt=Uint8Array.prototype.toHex;function ai(t,e={}){return typeof t=="number"||typeof t=="bigint"?Et(t,e):typeof t=="string"?Ne(t,e):typeof t=="boolean"?ci(t,e):G(t,e)}function ci(t,e={}){const n=`0x${Number(t)}`;return typeof e.size=="number"?(z(n,{size:e.size}),ft(n,{size:e.size})):n}function G(t,e={}){let n="";if(Yt&&t instanceof Uint8Array&&t.length>0)n=Yt.call(t);else for(let s=0;s<t.length;s++)n+=ri[t[s]];const i=`0x${n}`;return typeof e.size=="number"?(z(i,{size:e.size}),ft(i,{dir:"right",size:e.size})):i}function Et(t,e={}){const{signed:n,size:i}=e;if(!n&&(typeof t=="bigint"?t>=0n:Number.isSafeInteger(t)&&t>=0)){const c=t.toString(16);if(!i)return`0x${c}`;if(Number.isSafeInteger(i)&&i>0&&c.length<=i*2)return`0x${c.padStart(i*2,"0")}`}const s=BigInt(t);let o;i?n?o=(1n<<BigInt(i)*8n-1n)-1n:o=2n**(BigInt(i)*8n)-1n:typeof t=="number"&&(o=BigInt(Number.MAX_SAFE_INTEGER));const r=typeof o=="bigint"&&n?-o-1n:0;if(o&&s>o||s<r){const c=typeof t=="bigint"?"n":"";throw new Wt({max:o?`${o}${c}`:void 0,min:`${r}${c}`,signed:n,size:i,value:`${t}${c}`})}const a=`0x${(n&&s<0?(1n<<BigInt(i*8))+BigInt(s):s).toString(16)}`;return i?ft(a,{size:i}):a}function Ne(t,e={}){return G(jt(t),e)}const ui=new TextEncoder;function Re(t,e={}){if(typeof t=="number"||typeof t=="bigint")return li(t,e);if(typeof t=="boolean")return di(t,e);if(!e.size&&typeof t=="string"&&t.startsWith("0x")){const n=ze(t);if(n)return n}return tt(t)?qt(t,e):jt(t,e)}function di(t,e={}){const n=new Uint8Array(1);return n[0]=Number(t),typeof e.size=="number"?(z(n,{size:e.size}),ft(n,{size:e.size})):n}const $t=(()=>{const t=new Int8Array(128).fill(-1);for(let e=0;e<10;e++)t[48+e]=e;for(let e=0;e<6;e++)t[65+e]=t[97+e]=10+e;return t})();function ze(t,e){const n=t.length&1,i=t.length-1>>1,s=new Uint8Array(e||i);let o=0,r=2;if(n){const a=t.charCodeAt(r++),c=a<128?$t[a]:-1;if(c<0)return;s[o++]=c}for(;o<i;o++){const a=t.charCodeAt(r++),c=t.charCodeAt(r++),u=a<128?$t[a]:-1,l=c<128?$t[c]:-1;if((u|l)<0)return;s[o]=u<<4|l}return s}const N={zero:48,nine:57,A:65,F:70,a:97,f:102};function te(t){if(t>=N.zero&&t<=N.nine)return t-N.zero;if(t>=N.A&&t<=N.F)return t-(N.A-10);if(t>=N.a&&t<=N.f)return t-(N.a-10)}function qt(t,e={}){const n=e.size;if(typeof t=="string"&&t.length>=2&&(!n||Number.isSafeInteger(n)&&n>0)){n&&z(t,{size:n});const r=ze(t,n);if(r)return r}let i=t.slice(2);i.length%2&&(i=`0${i}`),e.size&&(z(t,{size:e.size}),i=i.padEnd(e.size*2,"0"));const s=i.length/2,o=new Uint8Array(s);for(let r=0,a=0;r<s;r++){const c=te(i.charCodeAt(a++)),u=te(i.charCodeAt(a++));if(c===void 0||u===void 0)throw new h(`Invalid byte sequence ("${i[a-2]}${i[a-1]}" in "${i}").`);o[r]=c*16+u}return o}function li(t,e){const n=Et(t,e);return qt(n)}function jt(t,e={}){const n=(()=>{if(typeof t=="string"&&t.length<=64){const i=new Uint8Array(t.length);let s=0;for(;s<t.length;s++){const o=t.charCodeAt(s);if(o>127)break;i[s]=o}if(s===t.length)return i}return ui.encode(t)})();return typeof e.size=="number"?(z(n,{size:e.size}),ft(n,{dir:"right",size:e.size})):n}const ht=BigInt(2**32-1),ee=BigInt(32);function fi(t,e=!1){return e?{h:Number(t&ht),l:Number(t>>ee&ht)}:{h:Number(t>>ee&ht)|0,l:Number(t&ht)|0}}function hi(t,e=!1){const n=t.length;let i=new Uint32Array(n),s=new Uint32Array(n);for(let o=0;o<n;o++){const{h:r,l:a}=fi(t[o],e);[i[o],s[o]]=[r,a]}return[i,s]}const pi=(t,e,n)=>t<<n|e>>>32-n,mi=(t,e,n)=>e<<n|t>>>32-n,yi=(t,e,n)=>e<<n-32|t>>>64-n,gi=(t,e,n)=>t<<n-32|e>>>64-n;/*! noble-hashes - MIT License (c) 2022 Paul Miller (paulmillr.com) */function bi(t){return t instanceof Uint8Array||ArrayBuffer.isView(t)&&t.constructor.name==="Uint8Array"}function ne(t){if(!Number.isSafeInteger(t)||t<0)throw new Error("positive integer expected, got "+t)}function bt(t,...e){if(!bi(t))throw new Error("Uint8Array expected");if(e.length>0&&!e.includes(t.length))throw new Error("Uint8Array expected of length "+e+", got length="+t.length)}function ie(t,e=!0){if(t.destroyed)throw new Error("Hash instance has been destroyed");if(e&&t.finished)throw new Error("Hash#digest() has already been called")}function wi(t,e){bt(t);const n=e.outputLen;if(t.length<n)throw new Error("digestInto() expects output buffer of length at least "+n)}function vi(t){return new Uint32Array(t.buffer,t.byteOffset,Math.floor(t.byteLength/4))}function Oe(...t){for(let e=0;e<t.length;e++)t[e].fill(0)}const Ei=new Uint8Array(new Uint32Array([287454020]).buffer)[0]===68;function Ai(t){return t<<24&4278190080|t<<8&16711680|t>>>8&65280|t>>>24&255}function Si(t){for(let e=0;e<t.length;e++)t[e]=Ai(t[e]);return t}const se=Ei?t=>t:Si;function xi(t){if(typeof t!="string")throw new Error("string expected");return new Uint8Array(new TextEncoder().encode(t))}function Ue(t){return typeof t=="string"&&(t=xi(t)),bt(t),t}class ki{}function Bi(t){const e=i=>t().update(Ue(i)).digest(),n=t();return e.outputLen=n.outputLen,e.blockLen=n.blockLen,e.create=()=>t(),e}const $i=BigInt(0),st=BigInt(1),Ii=BigInt(2),Pi=BigInt(7),Ti=BigInt(256),Mi=BigInt(113),He=[],Le=[],Ce=[];for(let t=0,e=st,n=1,i=0;t<24;t++){[n,i]=[i,(2*n+3*i)%5],He.push(2*(5*i+n)),Le.push((t+1)*(t+2)/2%64);let s=$i;for(let o=0;o<7;o++)e=(e<<st^(e>>Pi)*Mi)%Ti,e&Ii&&(s^=st<<(st<<BigInt(o))-st);Ce.push(s)}const Fe=hi(Ce,!0),Ni=Fe[0],Ri=Fe[1],oe=(t,e,n)=>n>32?yi(t,e,n):pi(t,e,n),re=(t,e,n)=>n>32?gi(t,e,n):mi(t,e,n);function zi(t,e=24){const n=new Uint32Array(10);for(let i=24-e;i<24;i++){for(let r=0;r<10;r++)n[r]=t[r]^t[r+10]^t[r+20]^t[r+30]^t[r+40];for(let r=0;r<10;r+=2){const a=(r+8)%10,c=(r+2)%10,u=n[c],l=n[c+1],w=oe(u,l,1)^n[a],v=re(u,l,1)^n[a+1];for(let A=0;A<50;A+=10)t[r+A]^=w,t[r+A+1]^=v}let s=t[2],o=t[3];for(let r=0;r<24;r++){const a=Le[r],c=oe(s,o,a),u=re(s,o,a),l=He[r];s=t[l],o=t[l+1],t[l]=c,t[l+1]=u}for(let r=0;r<50;r+=10){for(let a=0;a<10;a++)n[a]=t[r+a];for(let a=0;a<10;a++)t[r+a]^=~n[(a+2)%10]&n[(a+4)%10]}t[0]^=Ni[i],t[1]^=Ri[i]}Oe(n)}class Vt extends ki{constructor(e,n,i,s=!1,o=24){if(super(),this.pos=0,this.posOut=0,this.finished=!1,this.destroyed=!1,this.enableXOF=!1,this.blockLen=e,this.suffix=n,this.outputLen=i,this.enableXOF=s,this.rounds=o,ne(i),!(0<e&&e<200))throw new Error("only keccak-f1600 function is supported");this.state=new Uint8Array(200),this.state32=vi(this.state)}clone(){return this._cloneInto()}keccak(){se(this.state32),zi(this.state32,this.rounds),se(this.state32),this.posOut=0,this.pos=0}update(e){ie(this),e=Ue(e),bt(e);const{blockLen:n,state:i}=this,s=e.length;for(let o=0;o<s;){const r=Math.min(n-this.pos,s-o);for(let a=0;a<r;a++)i[this.pos++]^=e[o++];this.pos===n&&this.keccak()}return this}finish(){if(this.finished)return;this.finished=!0;const{state:e,suffix:n,pos:i,blockLen:s}=this;e[i]^=n,(n&128)!==0&&i===s-1&&this.keccak(),e[s-1]^=128,this.keccak()}writeInto(e){ie(this,!1),bt(e),this.finish();const n=this.state,{blockLen:i}=this;for(let s=0,o=e.length;s<o;){this.posOut>=i&&this.keccak();const r=Math.min(i-this.posOut,o-s);e.set(n.subarray(this.posOut,this.posOut+r),s),this.posOut+=r,s+=r}return e}xofInto(e){if(!this.enableXOF)throw new Error("XOF is not possible for this instance");return this.writeInto(e)}xof(e){return ne(e),this.xofInto(new Uint8Array(e))}digestInto(e){if(wi(e,this),this.finished)throw new Error("digest() was already called");return this.writeInto(e),this.destroy(),e}digest(){return this.digestInto(new Uint8Array(this.outputLen))}destroy(){this.destroyed=!0,Oe(this.state)}_cloneInto(e){const{blockLen:n,suffix:i,outputLen:s,rounds:o,enableXOF:r}=this;return e||(e=new Vt(n,i,s,r,o)),e.state32.set(this.state32),e.pos=this.pos,e.posOut=this.posOut,e.finished=this.finished,e.rounds=o,e.suffix=i,e.outputLen=s,e.enableXOF=r,e.destroyed=this.destroyed,e}}const Oi=(t,e,n)=>Bi(()=>new Vt(e,t,n)),Ui=Oi(1,136,256/8);function De(t,e){const n=e||"hex",i=Ui(tt(t,{strict:!1})?Re(t):t);return n==="bytes"?i:ai(i)}class At extends Map{maxSize;moves=0;oldest;stamps=new Map;constructor(e){super(),this.maxSize=e}get(e){const n=super.get(e);if(!(n===void 0&&!super.has(e)))return this.isStale(e)&&this.moveToNewest(e,n),n}set(e,n){if(super.has(e)&&!this.isStale(e))return super.set(e,n),this;if(this.moveToNewest(e,n),this.maxSize&&this.size>this.maxSize){const i=this.oldest??=super.keys();this.delete(i.next().value),this.oldest=i}return this}delete(e){return this.oldest=void 0,this.stamps.delete(e),super.delete(e)}clear(){this.oldest=void 0,this.stamps.clear(),super.clear()}isStale(e){return this.maxSize?this.moves-this.stamps.get(e)>this.maxSize/2:!1}moveToNewest(e,n){super.delete(e)&&(this.oldest=void 0),super.set(e,n),this.stamps.set(e,++this.moves)}}const Hi=t=>De(Re(t));function Li(t){return Hi(t)}function Ci(t){let e=!0,n="",i=0,s="",o=!1;for(let r=0;r<t.length;r++){const a=t[r];if((a==="("||a===")"||a===",")&&(e=!0),a==="("&&i++,a===")"&&i--,!e)continue;const c=a.charCodeAt(0),u=c===32||(c<33||c>126)&&Fi.test(a);if(i===0){if(u&&(s==="event"||s==="function"||s==="error"||s===""))s="";else if(s+=a,a===")"){o=!0;break}continue}if(u){n!==","&&n!=="("&&(n="",e=!1);continue}s+=a,n=a}if(!o)throw new h("Unable to normalize signature.");return s.replace(/([(,])tuple(?=\()/g,"$1").replace(/[(,]u?int(?=[),[])/g,"$&256")}const Fi=/\s/,Di=t=>{const e=typeof t=="string"?t:$e(t);return Ci(e)},ae=new At(8192);function _e(t){const e=typeof t=="string"?t:$e(t),n=ae.get(e);if(n)return n;const i=Li(Di(e));return ae.set(e,i),i}const _i=_e;class Wi extends h{constructor({address:e}){super(`Address "${e}" is invalid.`,{metaMessages:["- Address must be a hex value of 20 bytes (40 hex characters).","- Address must match its checksum counterpart."],name:"InvalidAddressError"})}}const ce=new At(8192);function We(t,e){const n=t.toLowerCase(),i=`${n}.${e}`,s=ce.get(i);if(s)return s;const o=n.substring(2),r=De(jt(o),"bytes"),a=o.split("");for(let u=0;u<40;u+=2)r[u>>1]>>4>=8&&a[u]&&(a[u]=a[u].toUpperCase()),(r[u>>1]&15)>=8&&a[u+1]&&(a[u+1]=a[u+1].toUpperCase());const c=`0x${a.join("")}`;return ce.set(i,c),c}const qi=/^0x[a-fA-F0-9]{40}$/,ue=new At(8192);function Xt(t,e){const{strict:n=!0}=e??{};if(!qi.test(t))return!1;if(!n||t.toLowerCase()===t)return!0;let i=ue.get(t);return i===void 0&&(i=We(t)===t,ue.set(t,i)),i}function ji(t){let e="";for(const n of t)e+=n.startsWith("0x")?n.slice(2):n.replace("0x","");return`0x${e}`}const Vi=/^bytes([1-9]|1[0-9]|2[0-9]|3[0-2])?$/,Xi=/^(u?int)(8|16|24|32|40|48|56|64|72|80|88|96|104|112|120|128|136|144|152|160|168|176|184|192|200|208|216|224|232|240|248|256)?$/;function Gi(t,e){if(t.length!==e.length)throw new Xn({expectedLength:t.length,givenLength:e.length});const n=new Array(t.length),i=new Array(t.length);for(let s=0;s<t.length;s++)n[s]=zt(t[s]),i[s]=wt(n[s],e[s]);return["0x",qe(n,i)].join("")}const rt="0".repeat(64),de=new Map;function zt(t){const e={child:void 0,components:void 0,dynamic:!1,kind:"other",length:null,max:0n,min:0n,param:t,signed:!1,size:0};if(typeof t!="object"||t===null)return e;const{type:n}=t;if(typeof n!="string")return e;const i=O(n);if(i){const[s,o]=i,r=zt({...t,type:o});return e.kind="array",e.length=s,e.child=r,e.dynamic=s===null||r.dynamic,e}if(n==="tuple"){const{components:s}=t;return s==null||(e.kind="tuple",e.components=Array.from({length:s.length},(o,r)=>zt(s[r])),e.dynamic=e.components.some(({dynamic:o})=>o)),e}if(n==="address")e.kind="address";else if(n==="bool")e.kind="bool";else if(n.startsWith("uint")||n.startsWith("int")){const s=n.startsWith("int"),[,,o="256"]=Xi.exec(n)??[],r=s?`i${o}`:o;let a=de.get(r);if(!a){const c=2n**(BigInt(o)-(s?1n:0n))-1n;a=[s?-c-1n:0n,c],de.set(r,a)}e.kind="number",e.signed=s,e.size=Number(o),e.min=a[0],e.max=a[1]}else n.startsWith("bytes")?(e.kind="bytes",e.size=Vi.test(n)?Number(n.slice(5)):-1,e.dynamic=!n.split("bytes")[1]):n==="string"&&(e.kind="string",e.dynamic=!0);return e}function wt(t,e){const{kind:n,param:i}=t;if(n==="array")return Ki(t,e);if(n==="tuple")return Ji(t,e);if(n==="address"){if(!Xt(e))throw new Wi({address:e});return`000000000000000000000000${e.toLowerCase().slice(2)}`}if(n==="bool"){if(typeof e!="boolean")throw new h(`Invalid boolean value: "${e}" (type: ${typeof e}). Expected: \`true\` or \`false\`.`);return e?`${rt.slice(1)}1`:rt}if(n==="bytes"){const{size:o}=t;if(typeof e=="string"&&e.length%2===0&&e.startsWith("0x")&&e.indexOf("0x",2)===-1){const r=e.slice(2),a=r.length/2;if(o===0)return lt(a)+r.padEnd(Math.ceil(a/32)*64,"0");if(a===o)return r.padEnd(64,"0")}return Qi(e,{param:i}).encoded.slice(2)}if(n==="number"){const{max:o,min:r,signed:a,size:c}=t;if(e>o||e<r)throw new Wt({max:o.toString(),min:r.toString(),signed:a,size:c/8,value:e.toString()});if(typeof e!="bigint"&&!(typeof e=="number"&&Number.isSafeInteger(e)))return Et(e,{size:32,signed:a}).slice(2);const u=(e<0?(1n<<256n)+BigInt(e):e).toString(16);return rt.slice(u.length)+u}if(n==="string"){const o=Ne(e).slice(2),r=o.length%64;return lt(o.length/2)+o+(r?rt.slice(r):"")}const s=i.type;throw O(s),s==="tuple"&&i.components.length,new Jn(s,{docsPath:"/docs/contract/encodeAbiParameters"})}function Ki(t,e){const{length:n}=t,i=t.child;if(!Array.isArray(e))throw new Qn(e);if(n!==null&&e.length!==n)throw new jn({expectedLength:n,givenLength:e.length,type:`${i.param.type}[${n}]`});const s=e.length===0?Ot(i.param):i.dynamic;let o="";if(s){let r="",a=e.length*32;for(let c=0;c<e.length;c++){const u=wt(i,e[c]);r+=lt(a),o+=u,a+=Math.ceil(u.length/2)}o=r+o}else for(let r=0;r<e.length;r++)o+=wt(i,e[r]);return n===null?lt(e.length)+o:o}function Ji(t,e){const n=t.components,i=Array.isArray(e),s=new Array(n.length);for(let r=0;r<n.length;r++){const a=n[r];s[r]=wt(a,e[i?r:a.param.name])}if(t.dynamic)return qe(n,s);let o="";for(let r=0;r<s.length;r++)o+=s[r];return o}function qe(t,e){let n=0;for(let o=0;o<e.length;o++)n+=t[o].dynamic?32:Math.ceil(e[o].length/2);let i="",s="";for(let o=0;o<e.length;o++){const r=e[o];t[o].dynamic?(i+=lt(n),s+=r,n+=Math.ceil(r.length/2)):i+=r}return i+s}function lt(t){const e=t.toString(16);return rt.slice(e.length)+e}function Qi(t,{param:e}){const[,n]=e.type.split("bytes"),i=t.length%2?`0x0${t.slice(2)}`:t,s=I(i);if(!n){let o=i;return s%32!==0&&(o=mt(o,{dir:"right",size:Math.ceil(s/32)*32})),{dynamic:!0,encoded:ji([mt(Et(s,{size:32})),o])}}if(s!==Number.parseInt(n,10))throw new Vn({expectedSize:Number.parseInt(n,10),value:t});return{dynamic:!1,encoded:mt(i,{dir:"right"})}}function O(t){const e=t.match(/^(.*)\[(\d+)?\]$/);return e?[e[2]?Number(e[2]):null,e[1]]:void 0}function Ot(t){const{type:e}=t;if(e==="string"||e==="bytes"||e.endsWith("[]"))return!0;if(e==="tuple")return t.components.some(Ot);const n=O(e);return n?Ot({...t,type:n[1]}):!1}function Zi(t,e,n,{strict:i}={}){return tt(t,{strict:!1})?ts(t,e,n,{strict:i}):Yi(t,e,n,{strict:i})}function je(t,e,n){if(I(t)!==n-e)throw new Yn({offset:n,position:"end",size:I(t)})}function Yi(t,e,n,{strict:i}={}){const s=t.slice(e,n);return i&&je(s,e,n),s}function ts(t,e,n,{strict:i}={}){const o=`0x${(t.startsWith("0x")?t.slice(2):t.replace("0x","")).slice(e*2,n*2)}`;return i&&je(o,e,n),o}const Ve=t=>Zi(_e(t),0,4);function es(t,e,n){const i=e.get(t);if(i&&i.abi.length===t.length&&i.abi.every((o,r)=>o===t[r]))return i.items;const s=(()=>{try{const o=new Map;for(const r of t){const a=n(r);if(!a)continue;const c=o.get(a);c?c.push(r):o.set(a,[r])}return o}catch{return}})();return e.set(t,{abi:[...t],items:s}),s}const ns=new WeakMap;function Xe(t){const{abi:e,args:n=[],name:i}=t,o=tt(i,{strict:!1})?i.toLowerCase():void 0,r=(()=>{if(!o)return e.filter(u=>"name"in u&&u.name===i);const c=es(e,ns,le);return c?c.get(o)??[]:e.filter(u=>le(u)===o)})();if(r.length===0)return;if(r.length===1)return r[0];let a;for(const c of r){if(!("inputs"in c))continue;if(!n||n.length===0){if(!c.inputs||c.inputs.length===0)return c;continue}if(!c.inputs||c.inputs.length===0||c.inputs.length!==n.length)continue;if(n.every((l,w)=>{const v="inputs"in c&&c.inputs[w];return v?Ut(l,v):!1})){if(a&&"inputs"in a&&a.inputs){const l=Ht(c.inputs,a.inputs,n);if(l)throw new Kn({abiItem:c,type:l[0]},{abiItem:a,type:l[1]});if(a.inputs.every((w,v)=>vt(n[v],w))&&!c.inputs.every((w,v)=>vt(n[v],w)))continue}a=c}}return a||r[0]}function le(t){if(t.type==="function")return Ve(t);if(t.type==="event")return _i(t)}function Ut(t,e){const n=typeof t,i=e.type;switch(i){case"address":return Xt(t,{strict:!1});case"bool":return n==="boolean";case"function":return n==="string";case"string":return n==="string";default:{if(i==="tuple"&&"components"in e)return Array.isArray(t)&&t.length!==e.components.length?!1:Object.values(e.components).every((o,r)=>n==="object"&&Ut(Gt(t,o,r),o));if(/^u?int(8|16|24|32|40|48|56|64|72|80|88|96|104|112|120|128|136|144|152|160|168|176|184|192|200|208|216|224|232|240|248|256)?$/.test(i)){if(typeof t!="bigint"&&typeof t!="number"||typeof t=="number"&&!Number.isInteger(t))return!1;const o=i.startsWith("int"),r=Number.parseInt(i.replace(/^u?int/,"")||"256",10),a=2n**(BigInt(r)-(o?1n:0n))-1n,c=o?-a-1n:0n;return t>=c&&t<=a}if(/^bytes([1-9]|1[0-9]|2[0-9]|3[0-2])?$/.test(i)){if(typeof t!="string"&&!(t instanceof Uint8Array))return!1;const o=i.slice(5);return o?typeof t=="string"&&!tt(t)?!1:I(t)===Number.parseInt(o,10):t instanceof Uint8Array||tt(t)}const s=O(i);if(s){const[o,r]=s;return Array.isArray(t)&&(o===null||t.length===o)&&t.every(a=>Ut(a,{...e,type:r}))}return!1}}}function Ht(t,e,n){for(const i in t){const s=t[i],o=e[i];if(!o)continue;if(s.type==="tuple"&&o.type==="tuple"&&"components"in s&&"components"in o){const w=n[i],v=Ht(s.components,o.components,s.components.map((A,kt)=>Gt(w,A,kt)));if(v)return v;continue}const r=O(s.type),a=O(o.type);if(r&&a){const w=Ht([{...s,type:r[1]}],[{...o,type:a[1]}],[n[i]?.[0]]);if(w)return w;if(r[1]===a[1]&&s.type!==o.type)return[s.type,o.type];continue}const c=[s.type,o.type],u=n[i];if(c.includes("address")&&(c.includes("string")||c.includes("bytes"))?u===void 0||Xt(u,{strict:!1}):s.type!==o.type)return c}}function vt(t,e){if(typeof t!="object"||t===null)return!0;const n=O(e.type);if(n)return t.every(s=>vt(s,{...e,type:n[1]}));if(!("components"in e))return!0;const{components:i}=e;return!Array.isArray(t)&&Object.keys(t).some(s=>!i.some(o=>o.name===s))?!1:i.every((s,o)=>vt(Gt(t,s,o),s))}function Gt(t,e,n){return Array.isArray(t)?t[n]:t?.[e.name]}const fe="/docs/contract/encodeFunctionData",he=new At(1024);function is(t){const{abi:e,args:n,functionName:i}=t;let s=e[0];if(i){const a=Xe({abi:e,args:n,name:i});if(!a)throw new gt(i,{docsPath:fe});s=a}if(s.type!=="function")throw new gt(void 0,{docsPath:fe});const o=Rt(s);let r=he.get(o);return r||(r=Ve(o),he.set(o,r)),{abi:[s],functionName:r}}function Ge(t){const{args:e}=t,{abi:n,functionName:i}=t.abi.length===1&&t.functionName?.startsWith("0x")?t:is(t),s=n[0],o=i;if(!("inputs"in s&&s.inputs))return o;const r=Gi(s.inputs,e??[]);return`${o}${r.slice(2)}`}class pe extends h{constructor({offset:e}){super(`Offset \`${e}\` cannot be negative.`,{name:"NegativeOffsetError"})}}class ss extends h{constructor({length:e,position:n}){super(`Position \`${n}\` is out of bounds (\`0 < position < ${e}\`).`,{name:"PositionOutOfBoundsError"})}}class os extends h{constructor({count:e,limit:n}){super(`Recursive read limit of \`${n}\` exceeded (recursive read count: \`${e}\`).`,{name:"RecursiveReadLimitExceededError"})}}const rs={bytes:new Uint8Array,get dataView(){const t=this;return t._dataView??=new DataView(this.bytes.buffer??this.bytes,this.bytes.byteOffset,this.bytes.byteLength),t._dataView},position:0,positionReads:void 0,recursiveReadCount:0,recursiveReadLimit:Number.POSITIVE_INFINITY,assertReadLimit(){if(this.recursiveReadCount>=this.recursiveReadLimit)throw new os({count:this.recursiveReadCount+1,limit:this.recursiveReadLimit})},assertPosition(t){if(t<0||t>this.bytes.length-1)throw new ss({length:this.bytes.length,position:t})},decrementPosition(t){if(t<0)throw new pe({offset:t});const e=this.position-t;this.assertPosition(e),this.position=e},incrementPosition(t){if(t<0)throw new pe({offset:t});const e=this.position+t;this.assertPosition(e),this.position=e},inspectByte(t){const e=t??this.position;return this.assertPosition(e),this.bytes[e]},inspectBytes(t,e){const n=e??this.position;return this.assertPosition(n+t-1),this.bytes.subarray(n,n+t)},inspectUint8(t){const e=t??this.position;return this.assertPosition(e),this.bytes[e]},inspectUint16(t){const e=t??this.position;return this.assertPosition(e+1),this.dataView.getUint16(e)},inspectUint24(t){const e=t??this.position;return this.assertPosition(e+2),(this.dataView.getUint16(e)<<8)+this.dataView.getUint8(e+2)},inspectUint32(t){const e=t??this.position;return this.assertPosition(e+3),this.dataView.getUint32(e)},pushByte(t){this.assertPosition(this.position),this.bytes[this.position]=t,this.position++},pushBytes(t){this.assertPosition(this.position+t.length-1),this.bytes.set(t,this.position),this.position+=t.length},pushUint8(t){this.assertPosition(this.position),this.bytes[this.position]=t,this.position++},pushUint16(t){this.assertPosition(this.position+1),this.dataView.setUint16(this.position,t),this.position+=2},pushUint24(t){this.assertPosition(this.position+2),this.dataView.setUint16(this.position,t>>8),this.dataView.setUint8(this.position+2,t&255),this.position+=3},pushUint32(t){this.assertPosition(this.position+3),this.dataView.setUint32(this.position,t),this.position+=4},readByte(){this.assertReadLimit(),this._touch();const t=this.inspectByte();return this.position++,t},readBytes(t,e){this.assertReadLimit(),this._touch();const n=this.inspectBytes(t);return this.position+=e??t,n},readUint8(){this.assertReadLimit(),this._touch();const t=this.inspectUint8();return this.position+=1,t},readUint16(){this.assertReadLimit(),this._touch();const t=this.inspectUint16();return this.position+=2,t},readUint24(){this.assertReadLimit(),this._touch();const t=this.inspectUint24();return this.position+=3,t},readUint32(){this.assertReadLimit(),this._touch();const t=this.inspectUint32();return this.position+=4,t},get remaining(){return this.bytes.length-this.position},setPosition(t){const e=this.position;return this.assertPosition(t),this.position=t,()=>this.position=e},_touch(){if(this.recursiveReadLimit===Number.POSITIVE_INFINITY)return;const t=this.position>>>3;let e=this.positionReads;if(!e||t>=e.length){const i=new Uint8Array(Math.max(t+1,(e?.length??8)*2));e&&i.set(e),e=this.positionReads=i}const n=1<<(this.position&7);e[t]&n?this.recursiveReadCount++:e[t]|=n}};function as(t,{recursiveReadLimit:e=8192}={}){const n=Object.create(rs);return n.bytes=t,n._dataView=void 0,n.positionReads=void 0,n.recursiveReadLimit=e,n}function cs(t,e={}){let n=t;if(typeof e.size<"u"&&(z(n,{size:e.size}),n=ii(n)),n.length>1||n[0]>1)throw new ei(n);return!!n[0]}function us(t,e={}){if(typeof e.size<"u"&&z(t,{size:e.size}),!e.signed&&t.length>0){let i=0;for(;i<t.length&&t[i]===0;)i++;if(t.length-i<=6){let s=0;for(;i<t.length;i++)s=s*256+t[i];return s}}const n=G(t);return oi(n,e)}function ds(t,e){const n=typeof e=="string"?qt(e):e,i=as(n);if(I(n)===0&&t.length>0)throw new qn;if(I(e)&&I(e)<32)throw new Wn({data:typeof e=="string"?e:G(e),params:t,size:I(e)});const s={limit:n.length*32,used:0};let o=0;const r=[];for(let a=0;a<t.length;++a){const c=Lt(t[a]);i.position=o,r.push(Z(i,c,s,0)),o+=x}return r}function Lt(t){const e={dynamic:!1,kind:"invalid",param:t,child:void 0,length:null,components:void 0,unnamed:!1,size:0,signed:!1};if(typeof t!="object"||t===null)return e;const{type:n}=t;if(typeof n!="string")return e;const i=O(n);if(i){const[s,o]=i;return e.kind="array",e.length=s,e.child=Lt({...t,type:o}),e.dynamic=s===null||e.child.dynamic,e}if(n==="tuple"){e.kind="tuple";const{components:s}=t;return!Array.isArray(s)||!s.every(o=>typeof o=="object")||(e.components=s.map(Lt),e.unnamed=s.length===0||s.some(({name:o})=>!o),e.dynamic=e.components.some(({dynamic:o})=>o)),e}if(n==="address")e.kind="address";else if(n==="bool")e.kind="bool";else if(n.startsWith("bytes")){const[s,o]=n.split("bytes");o?(e.kind="fixedBytes",e.size=Number.parseInt(o,10)):(e.kind="bytes",e.dynamic=n==="bytes")}else n.startsWith("uint")||n.startsWith("int")?(e.kind="number",e.signed=n.startsWith("int"),e.size=Number.parseInt(n.split("int")[1]||"256",10)):n==="string"&&(e.kind="string",e.dynamic=!0);return e}let x=0;function Z(t,e,n,i){switch(x=32,e.kind){case"address":return fs(t);case"array":return hs(t,e,n,i);case"bool":return ps(t);case"bytes":return ms(t,n,i);case"fixedBytes":return G(t.readBytes(e.size,32));case"number":return ys(t,e);case"string":return ws(t,n,i);case"tuple":return gs(t,e,n,i)}const s=e.param.type;throw O(s),new Te(s,{docsPath:"/docs/contract/decodeAbiParameters"})}let ls;function F(t){return Ke(t.readBytes(32))}function Ke(t,e){let n=0;for(let i=0;i<25;i++)n|=t[i];return n===0&&t[25]<32?(t[25]<<16|t[26]<<8|t[27])*4294967296+((t[28]<<24|t[29]<<16|t[30]<<8|t[31])>>>0):us(t,{signed:e})}function fs(t){const e=t.readBytes(32);return We(G(e.subarray(12)))}function hs(t,e,n,i){const s=e.child;if(e.length===null){const a=F(t),c=i+a,u=c+32;t.setPosition(c);const l=F(t);let w=0;const v=[];for(let A=0;A<l;++A)t.setPosition(u+(s.dynamic?A*32:w)),v.push(Z(t,s,n,u)),w+=x,x===0&&(t.assertReadLimit(),t._touch());return t.setPosition(i+32),x=32,v}if(s.dynamic){const a=F(t),c=i+a,u=[];for(let l=0;l<e.length;++l)t.setPosition(c+l*32),u.push(Z(t,s,n,c));return t.setPosition(i+32),x=32,u}let o=0;const r=[];for(let a=0;a<e.length;++a)r.push(Z(t,s,n,i+o)),o+=x,x===0&&(t.assertReadLimit(),t._touch());return x=o,r}function ps(t){const e=t.readBytes(32);let n=0;for(let i=0;i<31;i++)n|=e[i];return n===0&&e[31]<=1?e[31]===1:cs(e,{size:32})}function ms(t,e,n){const i=F(t);t.setPosition(n+i);const s=F(t);if(s===0)return t.setPosition(n+32),"0x";const o=t.readBytes(s);if(e.used+=s,e.used>e.limit)throw new Je({limit:e.limit});return t.setPosition(n+32),G(o)}function ys(t,e){const{signed:n,size:i}=e,s=t.position,o=t.readBytes(32);if(!(i>48))return Ke(o,n);const r=t.dataView,a=r.getBigUint64(s)<<192n|r.getBigUint64(s+8)<<128n|r.getBigUint64(s+16)<<64n|r.getBigUint64(s+24);return n&&o[0]>=128?a-(1n<<256n):a}function gs(t,e,n,i){const{components:s,unnamed:o}=e;if(!s)throw bs(e.param),new Te(e.param.type,{docsPath:"/docs/contract/decodeAbiParameters"});const r=o?[]:{};let a=0;if(e.dynamic){const c=F(t),u=i+c;for(let l=0;l<s.length;++l){const w=s[l];t.setPosition(u+a);const v=Z(t,w,n,u);a+=x,r[o?l:w.param.name]=v}return t.setPosition(i+32),x=32,r}for(let c=0;c<s.length;++c){const u=s[c],l=Z(t,u,n,i);r[o?c:u.param.name]=l,a+=x}return x=a,r}function bs(t){return t.components.length===0||t.components.some(({name:e})=>!e)}function ws(t,e,n){const i=F(t),s=n+i;t.setPosition(s);const o=F(t);if(o===0)return t.setPosition(n+32),"";const r=t.readBytes(o,32);if(e.used+=o,e.used>e.limit)throw new Je({limit:e.limit});const a=(ls??=new TextDecoder("utf-8",{ignoreBOM:!0})).decode(r);return t.setPosition(n+32),a}class Je extends h{constructor({limit:e}){super(`Decoded \`bytes\` and \`string\` values exceed the size limit of ${e} bytes.`,{name:"AbiDecodingSizeLimitExceededError"})}}const It="/docs/contract/decodeFunctionResult";function vs(t){const{abi:e,args:n,functionName:i,data:s}=t;let o=e[0];if(i){const a=Xe({abi:e,args:n,name:i});if(!a)throw new gt(i,{docsPath:It});o=a}if(o.type!=="function")throw new gt(void 0,{docsPath:It});if(!o.outputs)throw new Gn(o.name,{docsPath:It});const r=ds(o.outputs,s);if(r&&r.length>1)return r;if(r&&r.length===1)return r[0]}function St(){return window.ethereum??null}const ct=[{type:"function",name:"balanceOf",stateMutability:"view",inputs:[{type:"address"}],outputs:[{type:"uint256"}]},{type:"function",name:"allowance",stateMutability:"view",inputs:[{type:"address"},{type:"address"}],outputs:[{type:"uint256"}]},{type:"function",name:"approve",stateMutability:"nonpayable",inputs:[{type:"address"},{type:"uint256"}],outputs:[{type:"bool"}]},{type:"function",name:"totalSupply",stateMutability:"view",inputs:[],outputs:[{type:"uint256"}]}],L=[{type:"function",name:"stake",stateMutability:"nonpayable",inputs:[{type:"uint256"},{type:"uint8"}],outputs:[{type:"uint256"}]},{type:"function",name:"unstake",stateMutability:"nonpayable",inputs:[{type:"uint256"}],outputs:[{type:"uint256"}]},{type:"function",name:"claimRewards",stateMutability:"nonpayable",inputs:[],outputs:[{type:"uint256"},{type:"uint256"}]},{type:"function",name:"earned",stateMutability:"view",inputs:[{type:"address"}],outputs:[{type:"uint256"},{type:"uint256"}]},{type:"function",name:"totalStakedOf",stateMutability:"view",inputs:[{type:"address"}],outputs:[{type:"uint256"}]},{type:"function",name:"totalStaked",stateMutability:"view",inputs:[],outputs:[{type:"uint256"}]},{type:"function",name:"positionCount",stateMutability:"view",inputs:[{type:"address"}],outputs:[{type:"uint256"}]},{type:"function",name:"positionAt",stateMutability:"view",inputs:[{type:"address"},{type:"uint256"}],outputs:[{type:"uint256"},{type:"uint256"},{type:"uint64"},{type:"uint64"},{type:"uint8"},{type:"bool"}]}],M=[{type:"function",name:"bond",stateMutability:"nonpayable",inputs:[{type:"uint8"},{type:"uint256"}],outputs:[]},{type:"function",name:"requestUnbond",stateMutability:"nonpayable",inputs:[{type:"uint8"},{type:"uint256"}],outputs:[]},{type:"function",name:"completeUnbond",stateMutability:"nonpayable",inputs:[{type:"uint8"}],outputs:[{type:"uint256"}]},{type:"function",name:"activeBondOf",stateMutability:"view",inputs:[{type:"address"},{type:"uint8"}],outputs:[{type:"uint256"}]},{type:"function",name:"unbondingOf",stateMutability:"view",inputs:[{type:"address"},{type:"uint8"}],outputs:[{type:"uint256"}]},{type:"function",name:"unbondAvailableAt",stateMutability:"view",inputs:[{type:"address"},{type:"uint8"}],outputs:[{type:"uint64"}]},{type:"function",name:"totalBondedOf",stateMutability:"view",inputs:[{type:"address"}],outputs:[{type:"uint256"}]},{type:"function",name:"totalBonded",stateMutability:"view",inputs:[],outputs:[{type:"uint256"}]},{type:"function",name:"isActiveOperator",stateMutability:"view",inputs:[{type:"address"},{type:"uint8"}],outputs:[{type:"bool"}]},{type:"function",name:"minBondOf",stateMutability:"view",inputs:[{type:"uint8"}],outputs:[{type:"uint256"}]}],ot=[{type:"function",name:"totalSlashedEPH",stateMutability:"view",inputs:[],outputs:[{type:"uint256"}]},{type:"function",name:"totalFeeReserveEPH",stateMutability:"view",inputs:[],outputs:[{type:"uint256"}]},{type:"function",name:"totalEthReserve",stateMutability:"view",inputs:[],outputs:[{type:"uint256"}]},{type:"function",name:"totalClaimsPaid",stateMutability:"view",inputs:[],outputs:[{type:"uint256"}]},{type:"function",name:"ephBalance",stateMutability:"view",inputs:[],outputs:[{type:"uint256"}]}],Pt=[{type:"function",name:"operatorBps",stateMutability:"view",inputs:[],outputs:[{type:"uint16"}]},{type:"function",name:"stakerBps",stateMutability:"view",inputs:[],outputs:[{type:"uint16"}]},{type:"function",name:"insuranceBps",stateMutability:"view",inputs:[],outputs:[{type:"uint16"}]},{type:"function",name:"totalEthRouted",stateMutability:"view",inputs:[],outputs:[{type:"uint256"}]},{type:"function",name:"totalEphRouted",stateMutability:"view",inputs:[],outputs:[{type:"uint256"}]}],Es=[{type:"function",name:"holderScore",stateMutability:"view",inputs:[{type:"address"}],outputs:[{type:"uint256"}]}];async function p(t,e,n,i,s=[]){const o=Ge({abi:n,functionName:i,args:s}),r=await t.request({method:"eth_call",params:[{to:e,data:o},"latest"]});return vs({abi:n,functionName:i,data:r})}async function As(t,e,n,i,s,o=[]){const r=Ge({abi:i,functionName:s,args:o}),a=await t.request({method:"eth_sendTransaction",params:[{from:e,to:n,data:r}]});for(let c=0;c<120;c++){const u=await t.request({method:"eth_getTransactionReceipt",params:[a]});if(u){if(u.status==="0x1")return a;throw new Error("transaction reverted")}await new Promise(l=>setTimeout(l,1e3))}throw new Error("receipt timeout")}const U={mode:"ephHub.mode",sim:"ephHub.sim",history:"ephHub.history",addresses:"ephHub.addresses"},H={get(t){try{return localStorage.getItem(t)}catch{return null}},set(t,e){try{localStorage.setItem(t,e)}catch{}}};let g=H.get(U.mode)==="wallet"?"wallet":"simulation",f=Fn(H.get(U.sim))??Ae(),ut=$n(H.get(U.history)),d=(()=>{try{return{eph:at,staking:"",bonds:"",insurance:"",router:"",oracle:"",...JSON.parse(H.get(U.addresses)||"{}")}}catch{return{eph:at,staking:"",bonds:"",insurance:"",router:"",oracle:""}}})(),B=null,xt=null,R="overview",D=null,et="";const X={},E={stakeAmount:"",stakeTier:"0",calcAmount:"10000",calcOps:"200",calcFee:"0.5"};for(const t of P)E["bond"+t.id]="";const Ss=document.getElementById("app");function _(){return{connected:B!==null,chainId:xt,simulation:g==="simulation"}}function b(t){return t.replace(/[&<>"']/g,e=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[e])}function yt(t){const e=X[t]??{status:"Ready"};return'<div class="status '+e.status+'" data-flow="'+t+'">Status: '+b(kn(e.status,e.error))+"</div>"}function Tt(t,e,n){const i=X[t]?.status??"Ready",s=xn(i,e);X[t]={status:s,error:s==="Failed"?n??X[t]?.error:void 0}}function V(t,e,n,i=""){return'<div class="field"><button id="'+t+'" class="'+i+'"'+(n?" disabled":"")+">"+b(e)+'</button><div class="reason">'+(n?b(n):"")+"</div></div>"}function xs(t){return new Date(t*1e3).toLocaleString("en-GB",{timeZone:"Europe/Bratislava"})+" CET"}function Qe(t,e){if(e>=t)return"Unlocked";const n=t-e,i=Math.floor(n/86400),s=Math.floor(n%86400/3600),o=Math.floor(n%3600/60);return i+"d "+s+"h "+o+"m left"}function ks(){const t=Mn(f),e=ke(f),n=Be(f);return{now:Math.floor(Date.now()/1e3)>f.now?Math.floor(Date.now()/1e3):f.now,balance:f.wallet,staked:e,bonded:n,score:Ln(f),earnedEth:t.eth,earnedEph:t.eph,allowanceStaking:f.allowanceStaking,allowanceBonds:f.allowanceBonds,positions:f.positions.map(i=>({id:i.id,amount:i.amount,tier:i.tier,unlockTime:i.unlockTime,open:i.open})),bonds:f.bonds.map((i,s)=>({active:i.active,unbonding:i.unbonding,availableAt:i.availableAt,minBond:P[s].minBond,isActive:i.active>=P[s].minBond})),insuranceSlashed:f.insuranceSlashed,insuranceFeeEph:f.insuranceFeeEph,claimsPaid:f.claimsPaid,insuranceEth:f.insuranceEth,totalLocked:e+n+f.insuranceSlashed+f.insuranceFeeEph,split:[40,50,10]}}function Ze(){return[d.eph,d.staking,d.bonds,d.insurance,d.router,d.oracle].every(t=>/^0x[0-9a-fA-F]{40}$/.test(t))}async function Bs(){const t=St();if(!t||!B||!Ze())return null;const e=B,[n,i,s,o,r,a,c,u]=await Promise.all([p(t,d.eph,ct,"balanceOf",[e]),p(t,d.eph,ct,"allowance",[e,d.staking]),p(t,d.eph,ct,"allowance",[e,d.bonds]),p(t,d.staking,L,"totalStakedOf",[e]),p(t,d.bonds,M,"totalBondedOf",[e]),p(t,d.staking,L,"earned",[e]),p(t,d.staking,L,"positionCount",[e]),t.request({method:"eth_getBlockByNumber",params:["latest",!1]})]),l=[];for(let T=0;T<Number(c);T++){const K=await p(t,d.staking,L,"positionAt",[e,BigInt(T)]);l.push({id:T,amount:K[0],tier:Number(K[4]),unlockTime:Number(K[3]),open:K[5]})}const w=[];for(const T of P){const[K,un,dn,ln,fn]=await Promise.all([p(t,d.bonds,M,"activeBondOf",[e,T.id]),p(t,d.bonds,M,"unbondingOf",[e,T.id]),p(t,d.bonds,M,"unbondAvailableAt",[e,T.id]),p(t,d.bonds,M,"minBondOf",[T.id]),p(t,d.bonds,M,"isActiveOperator",[e,T.id])]);w.push({active:K,unbonding:un,availableAt:Number(dn),minBond:ln,isActive:fn})}const[v,A,kt,Kt,nn,sn,Ds,on,rn,an,cn]=await Promise.all([p(t,d.insurance,ot,"totalSlashedEPH"),p(t,d.insurance,ot,"totalFeeReserveEPH"),p(t,d.insurance,ot,"totalEthReserve"),p(t,d.insurance,ot,"totalClaimsPaid"),p(t,d.staking,L,"totalStaked"),p(t,d.bonds,M,"totalBonded"),p(t,d.insurance,ot,"ephBalance"),p(t,d.router,Pt,"operatorBps"),p(t,d.router,Pt,"stakerBps"),p(t,d.router,Pt,"insuranceBps"),p(t,d.oracle,Es,"holderScore",[e])]);return{now:Number(BigInt(u.timestamp)),balance:n,staked:o,bonded:r,score:cn,earnedEth:a[0],earnedEph:a[1],allowanceStaking:i,allowanceBonds:s,positions:l,bonds:w,insuranceSlashed:v,insuranceFeeEph:A,insuranceEth:kt,claimsPaid:Kt,totalLocked:nn+sn+v+A-Kt,split:[Number(on)/100,Number(rn)/100,Number(an)/100]}}async function $(){if(et="",g==="simulation")D=ks();else try{D=await Bs()}catch(t){D=null,et="Could not read contracts: "+(t.message||"unknown error")}C()}function J(){H.set(U.sim,Cn(f))}function Ye(t,e){ut=Bn(ut,{id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),action:t,detail:e,time:Math.floor(Date.now()/1e3),mode:g}),H.set(U.history,JSON.stringify(ut))}async function nt(t,e,n,i){X[t]={status:"Ready"};try{for(const s of e)Tt(t,s.kind==="approve"?"Approving":"Submitting"),C(),await s.run();Tt(t,"Confirmed"),Ye(n,i)}catch(s){Tt(t,"Failed",s.message?.slice(0,140))}g==="simulation"&&J(),await $()}async function j(t,e,n,i){const s=St();if(!s||!B)throw new Error("Wallet not connected");await As(s,B,t,e,n,i)}const tn=(1n<<256n)-1n;async function $s(){const t=Y(E.stakeAmount);if(t===null)return;const e=Number(E.stakeTier),n=[];(D?.allowanceStaking??0n)<t&&n.push({kind:"approve",run:async()=>g==="simulation"?xe(f,"staking"):j(d.eph,ct,"approve",[d.staking,tn])}),n.push({kind:"submit",run:async()=>g==="simulation"?void Pn(f,t,e):j(d.staking,L,"stake",[t,e])}),await nt("stake",n,"Stake",y(t)+" $EPH, "+Q[e].label)}async function Is(t){await nt("unstake"+t,[{kind:"submit",run:async()=>g==="simulation"?Tn(f,t):j(d.staking,L,"unstake",[BigInt(t)])}],"Unstake","Position "+t)}async function Ps(){await nt("claim",[{kind:"submit",run:async()=>{g==="simulation"?Nn(f):await j(d.staking,L,"claimRewards",[])}}],"Claim rewards","ETH and $EPH fee yield")}async function Ts(t){const e=Y(E["bond"+t]);if(e===null)return;const n=[];(D?.allowanceBonds??0n)<e&&n.push({kind:"approve",run:async()=>g==="simulation"?xe(f,"bonds"):j(d.eph,ct,"approve",[d.bonds,tn])}),n.push({kind:"submit",run:async()=>g==="simulation"?Rn(f,t,e):j(d.bonds,M,"bond",[t,e])}),await nt("bond"+t,n,"Bond",y(e)+" $EPH, "+P[t].name)}async function Ms(t){const e=D?.bonds[t].active??0n;await nt("bond"+t,[{kind:"submit",run:async()=>g==="simulation"?zn(f,t):j(d.bonds,M,"requestUnbond",[t,e])}],"Request unbond",P[t].name)}async function Ns(t){await nt("bond"+t,[{kind:"submit",run:async()=>{g==="simulation"?On(f,t):await j(d.bonds,M,"completeUnbond",[t])}}],"Complete unbond",P[t].name)}async function Rs(){const t=St();if(!t){et="No EIP-1193 wallet found. Use Simulation mode or install a wallet.",C();return}try{B=(await t.request({method:"eth_requestAccounts"}))[0]??null,xt=Number(BigInt(await t.request({method:"eth_chainId"}))),g="wallet",H.set(U.mode,g)}catch(e){et="Wallet connection failed: "+(e.message||"")}await $()}function en(t){const e=dt(t);return'<span class="badge">Tier '+e.tier+": "+e.name+"</span>"}function zs(t){const e=dt(t.score),n=e.nextTierAt?Number(t.score*100n/e.nextTierAt):100;return'<h2>Overview</h2><div class="grid">'+k("Wallet $EPH",y(t.balance),g==="simulation"?"Simulation balance":b(B??""))+k("Staked $EPH",y(t.staked),t.positions.filter(i=>i.open).length+" open positions")+k("Bonded $EPH",y(t.bonded),"Operator bonds across 5 roles")+'<div class="card"><h3>Holder Tier</h3><div>'+en(t.score)+'</div><div class="sub">Score: '+y(t.score)+' $EPH (staked + bonded)</div></div><div class="card"><h3>Fee discount and quota</h3><div class="big">'+e.discountBps/100+'% discount</div><div class="sub">'+e.pirQueriesPerDay.toLocaleString("en-US")+" PIR queries/day, "+b(e.lane)+'</div><div class="bar"><div style="width:'+Math.min(100,n)+'%"></div></div><div class="sub">'+(e.nextTierAt?y(e.nextTierAt-t.score)+" $EPH more to next tier":"Top tier reached")+"</div></div>"+k("Claimable rewards",Ct(t.earnedEth)+" ETH",y(t.earnedEph)+" $EPH")+k("Total locked $EPH",y(t.totalLocked),"Staked + bonded + insurance reserve")+'<div class="card"><h3>Supply policy</h3><div><span class="badge zero">'+Ft+'</span></div><div class="sub">Slashed bonds move to the insurance reserve. Nothing leaves supply.</div></div></div>'+Os()}function k(t,e,n){return'<div class="card"><h3>'+b(t)+'</h3><div class="big">'+b(e)+'</div><div class="sub">'+n+"</div></div>"}function Os(){return ut.length===0?'<div class="card" style="margin-top:14px"><h3>Confirmed activity</h3><div class="sub">No confirmed actions yet.</div></div>':'<div class="card" style="margin-top:14px"><h3>Confirmed activity</h3><table><tr><th>Action</th><th>Detail</th><th>Mode</th><th>Time</th></tr>'+ut.map(t=>"<tr><td>"+b(t.action)+"</td><td>"+b(t.detail)+"</td><td>"+b(t.mode)+"</td><td>"+b(xs(t.time))+"</td></tr>").join("")+"</table></div>"}function Us(t){const e=Y(E.stakeAmount),n=Number(E.stakeTier),i=e!==null&&t.allowanceStaking<e,s=bn(_(),{amount:e,balance:t.balance,allowance:t.allowanceStaking,needsApproval:!1}),o=t.score+(e&&e>0n&&e<=t.balance?e:0n),r=dt(o),a=t.positions.map(u=>{const l=wn(_(),u.open,u.unlockTime,t.now);return"<tr><td>"+u.id+"</td><td>"+y(u.amount)+"</td><td>"+Q[u.tier].label+"</td><td>"+(u.open?Qe(u.unlockTime,t.now):"Closed")+"</td><td>"+V("unstake-"+u.id,"Unstake",u.open?l:"Position already closed","secondary")+yt("unstake"+u.id)+"</td></tr>"}).join(""),c=vn(_(),t.earnedEth,t.earnedEph);return'<h2>Stake and Earn</h2><div class="card"><div class="row"><div class="field"><label for="stakeAmount">Amount ($EPH)</label><input id="stakeAmount" inputmode="decimal" value="'+b(E.stakeAmount)+'" placeholder="0.0"></div><div class="field"><label for="stakeTier">Lock tier</label><select id="stakeTier">'+Q.map(u=>'<option value="'+u.id+'"'+(u.id===n?" selected":"")+">"+u.label+"</option>").join("")+"</select></div>"+V("stakeBtn",i?"Approve and Stake":"Stake $EPH",s)+'</div><div class="sub">Preview: weight '+Q[n].weightBps/1e4+"x, lock "+Q[n].days+" days. Projected tier after stake: Tier "+r.tier+" "+r.name+" ("+r.discountBps/100+"% discount).</div>"+yt("stake")+'</div><div class="card" style="margin-top:14px"><h3>Rewards</h3><div class="big">'+Ct(t.earnedEth)+" ETH + "+y(t.earnedEph)+' $EPH</div><div class="row">'+V("claimBtn","Claim Rewards",c)+"</div>"+yt("claim")+'</div><div class="card" style="margin-top:14px"><h3>Active positions</h3>'+(t.positions.length?"<table><tr><th>#</th><th>Amount</th><th>Tier</th><th>Lock</th><th>Action</th></tr>"+a+"</table>":'<div class="sub">No positions yet.</div>')+"</div>"}function me(){const t=Y(E.calcAmount)??0n,e=Number(E.calcOps)||0,n=Y(E.calcFee)??0n,i=dt(t),s=gn(t,e,n);return'<h2>Quota and Savings Calculator</h2><div class="card"><div class="field"><label for="calcSlider">Held $EPH (staked + bonded): <b>'+y(t)+'</b></label><input type="range" id="calcSlider" min="0" max="150000" step="100" value="'+Number(t/m>150000n?150000n:t/m)+'"></div><div class="row"><div class="field"><label for="calcAmount">Exact $EPH</label><input id="calcAmount" value="'+b(E.calcAmount)+'"></div><div class="field"><label for="calcOps">Relayed operations per day</label><input id="calcOps" value="'+b(E.calcOps)+'"></div><div class="field"><label for="calcFee">Base relayer fee per operation ($EPH)</label><input id="calcFee" value="'+b(E.calcFee)+'"></div></div><div class="grid" style="margin-top:14px"><div class="card"><h3>Tier</h3><div>'+en(t)+"</div></div>"+k("Relayer fee discount",i.discountBps/100+"%",i.tier===3?"0-fee relayer":"Applied to the base fee")+k("PIR queries per day",i.pirQueriesPerDay.toLocaleString("en-US"),"Daily quota")+k("Inclusion priority",i.lane,"FOCIL/8141 lane")+k("Estimated monthly savings",y(s)+" $EPH",e+" operations/day for 30 days")+"</div><table><tr><th>Tier</th><th>Minimum $EPH</th><th>Discount</th><th>PIR/day</th><th>Priority</th></tr>"+[0,1,2,3].map(o=>{const r=dt([0n,2000n*m,10000n*m,100000n*m][o]);return"<tr><td>Tier "+o+" "+ge[o]+"</td><td>"+y([0n,2000n*m,10000n*m,100000n*m][o])+"</td><td>"+r.discountBps/100+"%</td><td>"+r.pirQueriesPerDay.toLocaleString("en-US")+"</td><td>"+r.lane+"</td></tr>"}).join("")+"</table></div>"}function Hs(t){return'<h2>Operator Bonds</h2><div class="notice">Slashing notice: 100% of any slashed operator bond is transferred to the EphInsuranceReserveVault. Slashed $EPH stays in supply and backs griefing compensation claims.</div><div class="grid" style="margin-top:14px">'+P.map(e=>{const n=t.bonds[e.id],i=Y(E["bond"+e.id]),s=En(_(),{amount:i,balance:t.balance},n.unbonding!==0n),o=An(_(),n.active,n.unbonding!==0n),r=Sn(_(),n.unbonding,n.availableAt,t.now),a=i!==null&&t.allowanceBonds<i;return'<div class="card"><h3>'+b(e.name)+'</h3><div class="sub">'+b(e.detail)+'</div><div class="big" style="margin-top:6px">'+y(n.active)+' $EPH</div><div class="sub">Minimum '+y(n.minBond)+" $EPH. "+(n.isActive?"Active operator":"Not active")+"</div>"+(n.unbonding?'<div class="sub">Unbonding '+y(n.unbonding)+" $EPH: "+Qe(n.availableAt,t.now)+"</div>":"")+'<div class="field" style="margin-top:8px"><label for="bondAmount'+e.id+'">Bond amount</label><input id="bondAmount'+e.id+'" data-role="'+e.id+'" value="'+b(E["bond"+e.id])+'" placeholder="'+y(e.minBond)+'"></div><div class="row">'+V("bond-"+e.id,a?"Approve and Bond":"Bond",s)+V("requnbond-"+e.id,"Request Unbond",o,"secondary")+V("compunbond-"+e.id,"Complete Unbond",r,"secondary")+(g==="simulation"?V("slash-"+e.id,"Simulate 10% slash",n.active+n.unbonding===0n?"No bond to slash for this role":null,"secondary"):"")+"</div>"+yt("bond"+e.id)+"</div>"}).join("")+"</div>"}function ye(t){const[e,n,i]=t.split;return'<h2>Insurance and Transparency</h2><div class="grid">'+k("Slashed $EPH received",y(t.insuranceSlashed),"100% of slashed operator bonds")+k("Fee reserve $EPH",y(t.insuranceFeeEph),"10% insurance share of $EPH fees")+k("ETH reserve",Ct(t.insuranceEth)+" ETH","10% insurance share of ETH fees")+k("Claims paid",y(t.claimsPaid)+" $EPH","Guardian queued, 2 day timelock, max 10% per claim")+'</div><div class="card" style="margin-top:14px"><h3>EphFeeRouter split</h3><div class="split"><div style="width:'+e+'%;background:#6ea8ff">'+e+'% operators</div><div style="width:'+n+'%;background:#3ecf8e">'+n+'% stakers</div><div style="width:'+i+'%;background:#f0b44c">'+i+'% insurance</div></div><div><span class="badge zero">'+Ft+'</span></div><div class="sub">operatorBps + stakerBps + insuranceBps = 10,000. The supply reduction share is fixed at 0.</div></div><div class="card" style="margin-top:14px"><h3>$EPH token</h3><div class="sub">Mainnet: <a href="https://etherscan.io/token/'+at+'" target="_blank" rel="noopener noreferrer">Etherscan</a> and <a href="https://repo.sourcify.dev/contracts/full_match/1/'+at+'/" target="_blank" rel="noopener noreferrer">Sourcify</a> for '+at+'</div></div><div class="card" style="margin-top:14px"><h3>What proofs and tests do not cover</h3><ul><li>Foundry unit, fuzz and invariant tests and Slither run against MockEPH on a local EVM. They do not prove behaviour of the deployed mainnet $EPH token if it differs from a standard ERC-20.</li><li>Tests do not cover governance or guardian key compromise, slasher misbehaviour, or off-chain evidence quality used to justify a slash.</li><li>Holder tiers are computed from staked and bonded balances only. They do not measure wallet balances held outside these contracts.</li><li>Fee yield depends on real protocol fee inflow. Tests do not guarantee any yield level.</li><li>Simulation mode is an in-browser model of the contracts, not a chain execution.</li><li>No third party review of these contracts is claimed.</li></ul></div>'}function Ls(){return g!=="wallet"?"":'<div class="card config" style="margin-bottom:14px"><h3>Contract addresses</h3><div class="sub">Paste the addresses printed by scripts/run-local-anvil-demo.sh for Local Anvil. Reads and writes go only through the connected wallet.</div><div class="row">'+["eph","staking","bonds","insurance","router","oracle"].map(e=>'<div class="field"><label for="addr-'+e+'">'+e+'</label><input id="addr-'+e+'" data-addr="'+e+'" value="'+b(d[e])+'"></div>').join("")+"</div>"+(Ze()?"":'<div class="reason">Contract addresses not set</div>')+(B?"":'<div class="reason">Wallet not connected</div>')+(B&&xt!==null&&W(_())?'<div class="reason">'+b(W(_()))+"</div>":"")+(et?'<div class="reason">'+b(et)+"</div>":"")+"</div>"}function C(){const t=document.activeElement,e=t?.id,n=t&&"selectionStart"in t?t.selectionStart:null,i=D,s=[["overview","Overview"],["stake","Stake and Earn"],["calc","Quota and Savings"],["bonds","Operator Bonds"],["insurance","Insurance and Transparency"]];let o="";if(i?o=R==="overview"?zs(i):R==="stake"?Us(i):R==="calc"?me():R==="bonds"?Hs(i):ye(i):o='<div class="card"><h3>Wallet mode</h3><div class="sub">Connect a wallet and set contract addresses to load live data, or switch to Simulation mode.</div></div>'+(R==="calc"?me():"")+(R==="insurance"?ye(Cs()):""),Ss.innerHTML='<header><h1>$EPH Token Hub <small>Zero burn economic layer</small></h1><div class="modes"><button id="modeSim" class="'+(g==="simulation"?"":"secondary")+'">Simulation mode</button><button id="modeWallet" class="'+(g==="wallet"?"":"secondary")+'">'+(B?"Wallet "+b(B.slice(0,6))+"..."+b(B.slice(-4)):"Connect wallet")+"</button>"+(g==="simulation"?'<button id="simFees" class="secondary">Simulate fee inflow</button><button id="simDay" class="secondary">Advance 1 day</button><button id="simWeek" class="secondary">Advance 7 days</button><button id="simReset" class="secondary">Reset simulation</button>':"")+"</div></header><nav>"+s.map(([r,a])=>'<button data-tab="'+r+'" class="'+(R===r?"active":"")+'">'+a+"</button>").join("")+"</nav><main>"+(g==="simulation"?'<div class="notice" style="margin-bottom:14px">Interactive Simulation mode: actions run in a local model of the contracts and are saved in this browser. Nothing is sent to a network.</div>':"")+Ls()+o+"</main><footer>Sirius (@siriusthemaster). Offline single-file build. "+Ft+".</footer>",Fs(),e){const r=document.getElementById(e);if(r){r.focus();try{n!==null&&r.setSelectionRange(n,n)}catch{}}}}function Cs(){return{now:Math.floor(Date.now()/1e3),balance:0n,staked:0n,bonded:0n,score:0n,earnedEth:0n,earnedEph:0n,allowanceStaking:0n,allowanceBonds:0n,positions:[],bonds:P.map(t=>({active:0n,unbonding:0n,availableAt:0,minBond:t.minBond,isActive:!1})),insuranceSlashed:0n,insuranceFeeEph:0n,insuranceEth:0n,claimsPaid:0n,totalLocked:0n,split:[40,50,10]}}function S(t,e){const n=document.getElementById(t);n&&n.addEventListener("click",e)}function Fs(){document.querySelectorAll("nav button").forEach(i=>i.addEventListener("click",()=>{R=i.dataset.tab,C()})),S("modeSim",()=>{g="simulation",H.set(U.mode,g),$()}),S("modeWallet",()=>void Rs()),S("simFees",()=>{Hn(f,10000n*m,2n*m),J(),$()}),S("simDay",()=>{f.now=Math.max(f.now,Math.floor(Date.now()/1e3))+86400,J(),$()}),S("simWeek",()=>{f.now=Math.max(f.now,Math.floor(Date.now()/1e3))+7*86400,J(),$()}),S("simReset",()=>{f=Ae(),J(),$()});const t=(i,s,o=!0)=>{const r=document.getElementById(i);r&&r.addEventListener("input",()=>{E[s]=r.value,o&&C()})};t("stakeAmount","stakeAmount");const e=document.getElementById("stakeTier");e&&e.addEventListener("change",()=>{E.stakeTier=e.value,C()}),t("calcAmount","calcAmount"),t("calcOps","calcOps"),t("calcFee","calcFee");const n=document.getElementById("calcSlider");n&&n.addEventListener("input",()=>{E.calcAmount=n.value,C()}),document.querySelectorAll("input[data-role]").forEach(i=>i.addEventListener("input",()=>{E["bond"+i.dataset.role]=i.value,C()})),document.querySelectorAll("input[data-addr]").forEach(i=>i.addEventListener("change",()=>{d[i.dataset.addr]=i.value.trim(),H.set(U.addresses,JSON.stringify(d)),$()})),S("stakeBtn",()=>void $s()),S("claimBtn",()=>void Ps());for(const i of D?.positions??[])S("unstake-"+i.id,()=>void Is(i.id));for(const i of P)S("bond-"+i.id,()=>void Ts(i.id)),S("requnbond-"+i.id,()=>void Ms(i.id)),S("compunbond-"+i.id,()=>void Ns(i.id)),S("slash-"+i.id,()=>{try{const s=Un(f,i.id);Ye("Simulated slash",y(s)+" $EPH to insurance, "+i.name),X["bond"+i.id]={status:"Confirmed"}}catch(s){X["bond"+i.id]={status:"Failed",error:s.message}}J(),$()})}const Mt=St();Mt?.on&&(Mt.on("chainChanged",(...t)=>{xt=Number(BigInt(t[0])),$()}),Mt.on("accountsChanged",(...t)=>{const e=t[0];B=e&&e[0]?e[0]:null,$()}));$();</script>
-    <style rel="stylesheet" crossorigin>:root{--bg: #0b0f17;--panel: #121826;--panel2: #182033;--line: #243049;--text: #e8edf7;--muted: #93a0b8;--accent: #6ea8ff;--good: #3ecf8e;--warn: #f0b44c;--bad: #ff6b6b}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:18px 24px;border-bottom:1px solid var(--line)}h1{font-size:20px;margin:0;letter-spacing:.2px}h1 small{color:var(--muted);font-weight:400;margin-left:8px;font-size:13px}.modes{display:flex;gap:8px;flex-wrap:wrap;align-items:center}button,select,input{font:inherit}button{background:var(--accent);color:#06101f;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;font-weight:600}button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}button:disabled{background:#2a3347;color:#7d89a3;cursor:not-allowed}.reason{color:var(--warn);font-size:12.5px;margin-top:4px;min-height:16px}nav{display:flex;gap:4px;padding:10px 24px 0;flex-wrap:wrap;border-bottom:1px solid var(--line)}nav button{background:transparent;color:var(--muted);border-radius:8px 8px 0 0;border-bottom:2px solid transparent}nav button.active{color:var(--text);border-bottom-color:var(--accent)}main{padding:20px 24px 60px;max-width:1180px;margin:0 auto}.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}.card h3{margin:0 0 8px;font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.6px}.big{font-size:24px;font-weight:700}.sub{color:var(--muted);font-size:13px}.badge{display:inline-block;padding:4px 10px;border-radius:999px;font-weight:700;font-size:13px;background:#1d2b47;color:var(--accent)}.badge.zero{background:#123524;color:var(--good)}.bar{height:10px;background:var(--panel2);border-radius:6px;overflow:hidden;margin-top:8px}.bar>div{height:100%;background:linear-gradient(90deg,#6ea8ff,#3ecf8e)}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start;margin-top:10px}.field{display:flex;flex-direction:column;gap:4px}label{font-size:13px;color:var(--muted)}input,select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:160px}input[type=range]{width:100%;min-width:240px;padding:0}table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:600;font-size:12.5px}.status{margin-top:12px;padding:8px 12px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);font-size:13.5px}.status.Confirmed{border-color:var(--good);color:var(--good)}.status.Failed{border-color:var(--bad);color:var(--bad)}.notice{border-left:3px solid var(--warn);padding:8px 12px;background:#1d1a12;border-radius:6px;margin-top:12px;font-size:13.5px}section.tab{display:none}section.tab.active{display:block}h2{font-size:18px;margin:4px 0 14px}.split{display:flex;height:22px;border-radius:6px;overflow:hidden;margin:10px 0;font-size:12px;font-weight:700;color:#06101f}.split div{display:flex;align-items:center;justify-content:center}ul{padding-left:18px}a{color:var(--accent)}footer{color:var(--muted);font-size:12.5px;padding:0 24px 30px;text-align:center}.config input{min-width:380px;font-family:ui-monospace,monospace;font-size:12.5px}</style>
-  </head>
-  <body>
-    <div id="app"></div>
-  </body>
+<!DOCTYPE html>
+<html lang="en" class="dark" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EPH Network | $EPH Staking, Operator Bonds, 0-Fee Quotas &amp; Calculator</title>
+<meta name="description" content="EPH Network is the non-burn economic layer for ephemeral private Ethereum. 5-role slashable operator bonds, 40/50/10 real fee-yield, hold-to-use 0-fee quotas, and interactive USD and $EPH calculator.">
+<link rel="canonical" href="https://eph.money/network">
+<meta property="og:title" content="EPH Network | Stake $EPH, Operator Bonds &amp; 0-Fee Quotas">
+<meta property="og:description" content="0% burn. 100% real fee-yield, 5-role slashable operator collateral, and 0-fee relayer quotas for wallets and AI agent swarms.">
+<meta property="og:image" content="https://eph.money/og.png">
+<link rel="icon" href="/favicon.ico">
+<meta name="theme-color" content="#070809">
+<style>
+:root{
+  --bg:#070809;
+  --bg-2:#0c0e11;
+  --card:#101216;
+  --card-2:#14171d;
+  --line:rgba(255,255,255,0.085);
+  --line-strong:rgba(255,255,255,0.16);
+  --t1:#f5f6f3;
+  --t2:#a6aab2;
+  --t3:#6d727c;
+  --acc:#c9f31d;
+  --acc-dim:rgba(201,243,29,0.12);
+  --acc-border:rgba(201,243,29,0.34);
+  --emerald:#34d399;
+  --emerald-dim:rgba(52,211,153,0.12);
+  --amber:#fbbf24;
+  --amber-dim:rgba(251,191,36,0.12);
+  --red:#f87171;
+  --red-dim:rgba(248,113,113,0.12);
+  --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Inter,Roboto,sans-serif;
+  --radius:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;background:var(--bg);color:var(--t1)}
+body{
+  background:
+    radial-gradient(900px 420px at 18% -8%, rgba(201,243,29,0.085), transparent 62%),
+    radial-gradient(760px 380px at 88% -6%, rgba(52,211,153,0.065), transparent 60%),
+    var(--bg);
+  color:var(--t1);
+  font:15px/1.55 var(--sans);
+  -webkit-font-smoothing:antialiased;
+  min-height:100vh;
+}
+a{color:inherit;text-decoration:none}
+button,input,select{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+.mono{font-family:var(--mono)}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+
+/* Top Institutional Header */
+.topbar{
+  position:sticky;top:0;z-index:40;
+  background:rgba(7,8,9,0.86);
+  backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+}
+.topbar-in{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  min-height:66px;padding:10px 0;flex-wrap:wrap;
+}
+.brand-group{display:flex;align-items:center;gap:12px}
+.brand-link{display:flex;align-items:center;gap:9px;font-weight:600;font-size:15px;letter-spacing:-0.015em}
+.brand-sep{color:var(--t3);font-size:14px}
+.brand-page{font-weight:600;color:var(--t1);font-size:15px}
+.pill{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:3px 9px;border-radius:999px;font:600 11px/1.2 var(--mono);
+  letter-spacing:0.04em;text-transform:uppercase;
+  border:1px solid var(--acc-border);background:var(--acc-dim);color:var(--acc);
+}
+.pill.subtle{border-color:var(--line);background:rgba(255,255,255,0.04);color:var(--t2)}
+.pill.emerald{border-color:rgba(52,211,153,0.35);background:var(--emerald-dim);color:var(--emerald)}
+.pill.amber{border-color:rgba(251,191,36,0.35);background:var(--amber-dim);color:var(--amber)}
+
+.nav-links{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.nav-links a{font-size:13.5px;color:var(--t2);transition:color 0.15s}
+.nav-links a:hover{color:var(--t1)}
+
+.top-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mode-switch{
+  display:inline-flex;padding:3px;border-radius:10px;
+  background:var(--card);border:1px solid var(--line);
+}
+.mode-btn{
+  border:0;background:transparent;color:var(--t2);
+  padding:6px 12px;border-radius:7px;font-size:12.5px;font-weight:600;cursor:pointer;
+  transition:all 0.15s;
+}
+.mode-btn.active{background:var(--t1);color:#070809}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  height:38px;padding:0 16px;border-radius:10px;
+  border:1px solid var(--line-strong);background:var(--card-2);color:var(--t1);
+  font-size:13.5px;font-weight:600;cursor:pointer;transition:all 0.15s;white-space:nowrap;
+}
+.btn:hover:not(:disabled){border-color:var(--t2);background:#1b1f27}
+.btn.primary{background:var(--acc);color:#070809;border-color:var(--acc)}
+.btn.primary:hover:not(:disabled){background:#d8ff3b;border-color:#d8ff3b}
+.btn.ghost{background:transparent;border-color:var(--line)}
+.btn.danger{background:var(--red-dim);border-color:rgba(248,113,113,0.35);color:var(--red)}
+.btn.sm{height:32px;padding:0 12px;font-size:12.5px;border-radius:8px}
+.btn:disabled{opacity:0.46;cursor:not-allowed}
+.btn-wrap{display:flex;flex-direction:column;gap:4px}
+.btn-reason{font-size:11.5px;color:var(--amber);line-height:1.35}
+
+/* Single Forward-Only Status Line */
+.status-bar{
+  border-bottom:1px solid var(--line);
+  background:rgba(16,18,22,0.72);
+  font-size:12.5px;color:var(--t2);
+}
+.status-in{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:9px 0;flex-wrap:wrap;
+}
+.status-left{display:flex;align-items:center;gap:9px;min-width:0}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--emerald);flex:0 0 auto;box-shadow:0 0 10px rgba(52,211,153,0.55)}
+.status-dot.warn{background:var(--amber);box-shadow:0 0 10px rgba(251,191,36,0.55)}
+.status-text{color:var(--t1);font-family:var(--mono);font-size:12px;overflow:hidden;text-overflow:ellipsis}
+
+/* Hero */
+.hero{padding:52px 0 32px}
+.hero-top{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
+.eyebrow{
+  font:600 11.5px/1 var(--mono);letter-spacing:0.12em;text-transform:uppercase;
+  color:var(--acc);margin-bottom:16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+}
+h1{
+  font-size:clamp(32px,4.5vw,52px);line-height:1.06;letter-spacing:-0.032em;
+  font-weight:700;max-width:780px;
+}
+h1 span{color:var(--t3)}
+.hero-sub{
+  color:var(--t2);font-size:16.5px;max-width:680px;margin-top:16px;line-height:1.58;
+}
+.hero-ctas{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+
+/* KPI Strip */
+.kpi-strip{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:1px;
+  background:var(--line);border:1px solid var(--line);border-radius:var(--radius);
+  overflow:hidden;margin-top:28px;
+}
+.kpi-cell{background:var(--card);padding:20px 22px}
+.kpi-label{font-size:12px;color:var(--t3);text-transform:uppercase;letter-spacing:0.06em;font-family:var(--mono)}
+.kpi-val{font-size:24px;font-weight:700;letter-spacing:-0.02em;margin-top:6px}
+.kpi-sub{font-size:12.5px;color:var(--t2);margin-top:4px}
+
+/* 4 Value Pillars */
+.pillars{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:20px}
+.pillar{
+  background:linear-gradient(180deg, rgba(255,255,255,0.028), rgba(255,255,255,0.008));
+  border:1px solid var(--line);border-radius:var(--radius);padding:20px;
+  display:flex;flex-direction:column;gap:8px;
+}
+.pillar-idx{font:600 11px var(--mono);color:var(--acc);letter-spacing:0.08em}
+.pillar h3{font-size:15.5px;font-weight:650;letter-spacing:-0.01em}
+.pillar p{font-size:13.2px;color:var(--t2);line-height:1.5}
+
+/* Sections */
+section.block{padding:40px 0 12px}
+.sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.sec-head h2{font-size:26px;font-weight:700;letter-spacing:-0.025em}
+.sec-head p{color:var(--t2);font-size:14px;max-width:660px;margin-top:4px}
+
+/* Calculator */
+.calc-grid{display:grid;grid-template-columns:1.05fr 0.95fr;gap:18px;align-items:start}
+.panel{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px;
+}
+.panel-glow{
+  background:linear-gradient(180deg, rgba(201,243,29,0.045) 0%, var(--card) 42%);
+  border-color:rgba(201,243,29,0.22);
+}
+.field{margin-bottom:18px}
+.field:last-child{margin-bottom:0}
+.field-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px}
+.field label{font-size:12.5px;font-weight:600;color:var(--t2);letter-spacing:0.01em}
+.field-hint{font-size:12px;color:var(--t3);font-family:var(--mono)}
+.dual-input{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.input-box{
+  display:flex;align-items:center;gap:8px;
+  background:var(--bg-2);border:1px solid var(--line-strong);border-radius:10px;
+  padding:0 12px;height:44px;transition:border-color 0.15s;
+}
+.input-box:focus-within{border-color:var(--acc)}
+.input-box .prefix{font:600 13px var(--mono);color:var(--t3)}
+.input-box input{
+  width:100%;border:0;background:transparent;outline:none;
+  font:600 15px var(--mono);color:var(--t1);
+}
+input[type="range"]{
+  width:100%;accent-color:var(--acc);cursor:pointer;margin-top:8px;height:6px;
+}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.chip{
+  border:1px solid var(--line);background:var(--bg-2);color:var(--t2);
+  padding:5px 10px;border-radius:8px;font:600 12px var(--mono);cursor:pointer;
+  transition:all 0.15s;
+}
+.chip:hover{border-color:var(--t2);color:var(--t1)}
+.chip.active{border-color:var(--acc);background:var(--acc-dim);color:var(--acc)}
+
+.seg-3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.seg-opt{
+  border:1px solid var(--line);background:var(--bg-2);border-radius:10px;
+  padding:10px 8px;text-align:center;cursor:pointer;transition:all 0.15s;
+}
+.seg-opt .seg-title{font-size:13px;font-weight:650;color:var(--t1)}
+.seg-opt .seg-sub{font:600 11.5px var(--mono);color:var(--t3);margin-top:2px}
+.seg-opt.active{border-color:var(--acc);background:var(--acc-dim)}
+.seg-opt.active .seg-sub{color:var(--acc)}
+
+.out-hero{
+  display:flex;justify-content:space-between;align-items:flex-start;gap:14px;
+  padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:18px;
+}
+.out-big{font-size:36px;font-weight:750;letter-spacing:-0.03em;line-height:1.08;color:var(--t1)}
+.out-pnl{font:600 13.5px var(--mono);color:var(--emerald);margin-top:6px}
+.out-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
+.out-card{
+  background:rgba(7,8,9,0.55);border:1px solid var(--line);border-radius:11px;padding:14px;
+}
+.out-card .oc-k{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:0.06em;color:var(--t3)}
+.out-card .oc-v{font-size:20px;font-weight:700;margin-top:5px;letter-spacing:-0.02em}
+.out-card .oc-s{font-size:12px;color:var(--t2);margin-top:3px}
+
+.tier-box{
+  background:rgba(7,8,9,0.62);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px;
+}
+.tier-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.prog-track{height:7px;background:rgba(255,255,255,0.08);border-radius:999px;overflow:hidden;margin:10px 0}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--acc),var(--emerald));border-radius:999px;transition:width 0.2s}
+.tier-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.tier-m .tm-k{font-size:11px;color:var(--t3);font-family:var(--mono)}
+.tier-m .tm-v{font-size:14.5px;font-weight:700;margin-top:2px}
+.disclaimer{
+  font-size:11.8px;color:var(--t3);line-height:1.45;
+  padding:10px 12px;border-radius:9px;background:rgba(255,255,255,0.025);border:1px solid var(--line);
+}
+
+/* Wallet & Lookup Bar */
+.wallet-card{
+  display:grid;grid-template-columns:1.2fr 0.8fr;gap:16px;align-items:center;
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 24px;
+  margin-bottom:18px;
+}
+.wallet-meta{display:flex;flex-wrap:wrap;gap:16px;margin-top:10px}
+.wm-item .wm-k{font:600 11px var(--mono);color:var(--t3);text-transform:uppercase}
+.wm-item .wm-v{font:700 16px var(--mono);color:var(--t1);margin-top:2px}
+.lookup-row{display:flex;gap:8px;align-items:center}
+.lookup-row .input-box{flex:1;height:38px}
+
+/* Workspace Tabs */
+.tabs{
+  display:flex;gap:6px;flex-wrap:wrap;
+  border-bottom:1px solid var(--line);margin-bottom:20px;padding-bottom:12px;
+}
+.tab-btn{
+  border:1px solid var(--line);background:var(--card);color:var(--t2);
+  padding:9px 16px;border-radius:10px;font-size:13.5px;font-weight:600;cursor:pointer;
+  transition:all 0.15s;
+}
+.tab-btn:hover{border-color:var(--t2);color:var(--t1)}
+.tab-btn.active{background:var(--t1);color:#070809;border-color:var(--t1)}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+/* Split Bar */
+.split-bar{display:flex;height:12px;border-radius:999px;overflow:hidden;margin:14px 0 10px;background:var(--bg-2)}
+.sb-op{width:40%;background:#60a5fa}
+.sb-st{width:50%;background:var(--acc)}
+.sb-in{width:10%;background:var(--emerald)}
+.split-legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:var(--t2)}
+.dot-sq{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;vertical-align:middle}
+
+/* Tables & Role Cards */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.role-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:14px}
+.role-card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;
+  display:flex;flex-direction:column;gap:10px;
+}
+.role-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.role-head h4{font-size:15px;font-weight:650}
+.role-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12.5px;background:var(--bg-2);padding:10px;border-radius:9px}
+.role-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+
+table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+table.tbl th,table.tbl td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--line)}
+table.tbl th{font:600 11.5px var(--mono);color:var(--t3);text-transform:uppercase;letter-spacing:0.06em}
+table.tbl tr.active-row{background:var(--acc-dim)}
+table.tbl tr.active-row td:first-child{border-left:3px solid var(--acc)}
+
+.honesty{
+  margin-top:20px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 24px;
+}
+.honesty h3{font-size:15px;font-weight:650;margin-bottom:8px}
+.honesty ul{padding-left:18px;color:var(--t2);font-size:13.5px;display:flex;flex-direction:column;gap:6px}
+
+.contract-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.ext-link{
+  display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:8px;
+  border:1px solid var(--line);background:var(--bg-2);font:600 12px var(--mono);color:var(--t1);
+}
+.ext-link:hover{border-color:var(--acc);color:var(--acc)}
+
+footer{
+  border-top:1px solid var(--line);margin-top:64px;padding:28px 0 44px;
+  color:var(--t3);font-size:13px;
+}
+.foot-in{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.foot-links{display:flex;gap:18px;flex-wrap:wrap}
+.foot-links a:hover{color:var(--t1)}
+
+@media (max-width: 980px){
+  .kpi-strip,.pillars{grid-template-columns:repeat(2,1fr)}
+  .calc-grid,.wallet-card,.two-col{grid-template-columns:1fr}
+}
+@media (max-width: 640px){
+  .kpi-strip,.pillars,.dual-input,.out-grid,.tier-metrics{grid-template-columns:1fr}
+  .nav-links{display:none}
+  .out-big{font-size:28px}
+}
+
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <div class="brand-group">
+      <a class="brand-link" href="/" aria-label="ephemeral home">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 1.5 A10.5 10.5 0 0 1 12 22.5 A10.5 10.5 0 0 1 12 1.5 Z" fill="#f5f6f3"/>
+          <path d="M12 1.5 A10.5 10.5 0 0 0 12 22.5 A5.5 10.5 0 0 1 12 1.5 Z" fill="#070809"/>
+        </svg>
+        <span>ephemeral</span>
+      </a>
+      <span class="brand-sep">/</span>
+      <span class="brand-page">EPH Network</span>
+      <span class="pill">0% Burn</span>
+    </div>
+
+    <nav class="nav-links" aria-label="EPH Network sections">
+      <a href="#calculator">Calculator</a>
+      <a href="#workspace">Stake &amp; Sandbox</a>
+      <a href="#contracts">Contracts</a>
+      <a href="/receive">Private Receive</a>
+      <a href="/stats">Proof Hub</a>
+    </nav>
+
+    <div class="top-actions">
+      <div class="mode-switch" role="group" aria-label="Mode selector">
+        <button id="mode-mainnet" class="mode-btn active" type="button">Live Mainnet</button>
+        <button id="mode-sandbox" class="mode-btn" type="button">Sandbox (250k)</button>
+      </div>
+      <button id="btn-connect" class="btn primary" type="button">Connect Wallet</button>
+    </div>
+  </div>
+</header>
+
+<div class="status-bar" role="status" aria-live="polite">
+  <div class="wrap status-in">
+    <div class="status-left">
+      <span id="status-dot" class="status-dot"></span>
+      <span id="status-text" class="status-text">Ready: Connect wallet or paste any 0x address for live Mainnet $EPH tier check (0 gas), or switch to Sandbox to test staking and bonds.</span>
+    </div>
+    <span class="mono" style="font-size:11.5px;color:var(--t3)">$EPH: 0xc1A5...9F46 (Ethereum Mainnet)</span>
+  </div>
+</div>
+
+<main class="wrap">
+  <section class="hero">
+    <div class="hero-top">
+      <div>
+        <div class="eyebrow">
+          <span>EPH NETWORK</span>
+          <span class="pill emerald">100% Real Fee-Yield</span>
+          <span class="pill subtle">Pre-Mainnet Contract Preview</span>
+        </div>
+        <h1>Stake, bond, and unlock <span>zero-fee private Ethereum.</span></h1>
+        <p class="hero-sub">
+          A non-burn economic layer engineered for stronger hold demand: mandatory slashable operator collateral across 5 roles, 40/50/10 real fee-yield routing, and hold-to-use 0-fee relayer and PIR quotas for wallets and AI agent swarms.
+        </p>
+        <div class="hero-ctas">
+          <a class="btn primary" href="#calculator">Open USD &amp; $EPH Calculator</a>
+          <a class="btn" href="#workspace">Check Live Tier / Try Sandbox</a>
+          <a class="btn ghost" href="https://app.uniswap.org/swap?chain=mainnet&amp;inputCurrency=ETH&amp;outputCurrency=0xc1A5D2A623C44408553Fe720570530e1710b9F46" target="_blank" rel="noopener">Get $EPH on Uniswap</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpi-strip num">
+      <div class="kpi-cell">
+        <div class="kpi-label">Live $EPH Price</div>
+        <div class="kpi-val" id="kpi-price">$0.0002373</div>
+        <div class="kpi-sub" id="kpi-fdv">FDV $237.4k (1,000,000,000 fixed supply)</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-label">Fee Routing (0% Burn)</div>
+        <div class="kpi-val">40% / 50% / 10%</div>
+        <div class="kpi-sub">Operators / $EPH Stakers / Insurance Reserve</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-label">Swarm Tier Utility</div>
+        <div class="kpi-val" style="color:var(--acc)">100% (0-Fee)</div>
+        <div class="kpi-sub">100k $EPH unlocks 0-fee relay + 50,000 PIR/day</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-label">Local Verification</div>
+        <div class="kpi-val" style="color:var(--emerald)">34/34 Foundry</div>
+        <div class="kpi-sub">6 stateful invariants + Slither clean (exit 0)</div>
+      </div>
+    </div>
+
+    <div class="pillars">
+      <div class="pillar">
+        <span class="pillar-idx">01 / COLLATERAL</span>
+        <h3>5-Role Slashable Operator Bonds</h3>
+        <p>Relayers (8141/7702), PIR Nodes, ZK Provers/ASP, Keystore Sync, and XMSS Witnesses must lock $EPH collateral (5k to 10k $EPH min) to earn fees.</p>
+      </div>
+      <div class="pillar">
+        <span class="pillar-idx">02 / REAL YIELD</span>
+        <h3>100% Real Fee-Yield (0% Burn)</h3>
+        <p>40% to active operators, 50% to $EPH stakers (ETH + buyback-and-stake $EPH with up to 2.0x lock boost), and 10% to on-chain Insurance Reserve.</p>
+      </div>
+      <div class="pillar">
+        <span class="pillar-idx">03 / UTILITY DEMAND</span>
+        <h3>Hold-to-Use 0-Fee Quotas</h3>
+        <p>Wallets and AI Agent Swarms hold 2k / 10k / 100k $EPH to unlock 25% / 60% / 100% (0-fee) relayer rebates plus priority PIR and EIP-8141 inclusion.</p>
+      </div>
+      <div class="pillar">
+        <span class="pillar-idx">04 / PROTECTION</span>
+        <h3>100% Slashing-to-Insurance</h3>
+        <p>Misbehaving operators are slashed directly into the on-chain Insurance Reserve (2-day timelock, 10% max claim cap) instead of destroying supply.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- HERO INTERACTIVE USD & $EPH CALCULATOR -->
+  <section id="calculator" class="block">
+    <div class="sec-head">
+      <div>
+        <h2>USD &amp; $EPH Position, Yield &amp; Quota Calculator</h2>
+        <p>Model any USD investment or $EPH token position across custom price/FDV scenarios, lock multipliers, and private network volume assumptions.</p>
+      </div>
+      <span class="pill amber">Interactive Scenario Model</span>
+    </div>
+
+    <div class="calc-grid">
+      <div class="panel">
+        <div class="field">
+          <div class="field-row">
+            <label for="calc-usd">Position Size (Synced USD &lt;-&gt; $EPH)</label>
+            <span class="field-hint">Auto-synced via Entry Price</span>
+          </div>
+          <div class="dual-input">
+            <div class="input-box">
+              <span class="prefix">USD $</span>
+              <input id="calc-usd" type="number" min="0" step="10" value="237.3" aria-label="USD Investment">
+            </div>
+            <div class="input-box">
+              <span class="prefix">$EPH</span>
+              <input id="calc-eph" type="number" min="0" step="100" value="1000000" aria-label="EPH Token Amount">
+            </div>
+          </div>
+          <input id="calc-usd-range" type="range" min="10" max="250000" step="10" value="237" aria-label="USD Investment Slider">
+          <div class="chips">
+            <button type="button" class="chip" data-preset-eph="2000">2,000 $EPH (Builder)</button>
+            <button type="button" class="chip" data-preset-eph="10000">10,000 $EPH (Wallet)</button>
+            <button type="button" class="chip" data-preset-eph="100000">100,000 $EPH (Swarm)</button>
+            <button type="button" class="chip" data-preset-usd="1000">$1,000</button>
+            <button type="button" class="chip" data-preset-usd="10000">$10,000</button>
+            <button type="button" class="chip" data-preset-usd="50000">$50,000</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="calc-entry-price">Entry &amp; Target $EPH Price Scenario</label>
+            <span class="field-hint" id="calc-target-fdv-hint">FDV: $2.37M</span>
+          </div>
+          <div class="dual-input">
+            <div class="input-box">
+              <span class="prefix">Entry $</span>
+              <input id="calc-entry-price" type="number" min="0.000001" step="0.00001" value="0.0002373" aria-label="Entry EPH Price">
+            </div>
+            <div class="input-box">
+              <span class="prefix">Target $</span>
+              <input id="calc-target-price" type="number" min="0.000001" step="0.0001" value="0.002373" aria-label="Target EPH Price">
+            </div>
+          </div>
+          <div class="chips">
+            <button type="button" class="chip" data-mult="1">1x (Current)</button>
+            <button type="button" class="chip" data-mult="2">2x</button>
+            <button type="button" class="chip" data-mult="5">5x</button>
+            <button type="button" class="chip active" data-mult="10">10x</button>
+            <button type="button" class="chip" data-mult="50">50x</button>
+            <button type="button" class="chip" data-mult="100">100x</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label>Staking Lock Boost</label>
+            <span class="field-hint">Higher weight = larger share of 50% staker pool</span>
+          </div>
+          <div class="seg-3">
+            <button type="button" class="seg-opt" data-calc-lock="0">
+              <div class="seg-title">Flexible</div>
+              <div class="seg-sub">1.0x weight</div>
+            </button>
+            <button type="button" class="seg-opt" data-calc-lock="1">
+              <div class="seg-title">90 Days</div>
+              <div class="seg-sub">1.5x weight</div>
+            </button>
+            <button type="button" class="seg-opt active" data-calc-lock="2">
+              <div class="seg-title">365 Days</div>
+              <div class="seg-sub">2.0x weight</div>
+            </button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="calc-vol-range">Assumed Daily Private Network Volume</label>
+            <span class="field-hint num" id="calc-vol-label">$2.50M / day</span>
+          </div>
+          <input id="calc-vol-range" type="range" min="50000" max="50000000" step="50000" value="2500000">
+          <div class="field-hint" style="margin-top:4px">Stealth sweeps + private-x402 AI agent payments + PIR queries (modeled 0.15% avg fee capture).</div>
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="calc-staked-range">Total $EPH Supply Staked</label>
+            <span class="field-hint num" id="calc-staked-label">25% (250,000,000 $EPH)</span>
+          </div>
+          <input id="calc-staked-range" type="range" min="5" max="70" step="1" value="25">
+        </div>
+      </div>
+
+      <div class="panel panel-glow num">
+        <div class="out-hero">
+          <div>
+            <div class="kpi-label">Projected Position Value (Scenario)</div>
+            <div class="out-big" id="out-proj-usd">$2,373.00</div>
+            <div class="out-pnl" id="out-pnl">+$2,135.70 (10.0x scenario)</div>
+          </div>
+          <span class="pill" id="out-fdv-badge">Scenario FDV: $2.37M</span>
+        </div>
+
+        <div class="out-grid">
+          <div class="out-card">
+            <div class="oc-k">Modeled Annual Fee-Yield</div>
+            <div class="oc-v" id="out-yield-usd">$0 / yr</div>
+            <div class="oc-s" id="out-yield-sub">0.000 ETH + 0 $EPH eq.</div>
+          </div>
+          <div class="out-card">
+            <div class="oc-k">Modeled Yield % (Scenario)</div>
+            <div class="oc-v" style="color:var(--acc)" id="out-apy">0.0%</div>
+            <div class="oc-s" id="out-apy-sub">50% staker share (not guaranteed APY)</div>
+          </div>
+        </div>
+
+        <div class="tier-box">
+          <div class="tier-top">
+            <div>
+              <div class="kpi-label">Unlocked Holder Tier</div>
+              <div style="font-size:19px;font-weight:700;margin-top:2px" id="out-tier-name">Swarm Tier</div>
+            </div>
+            <span class="pill emerald" id="out-tier-pill">0-FEE RELAYER</span>
+          </div>
+          <div class="prog-track"><div class="prog-fill" id="out-tier-prog" style="width:100%"></div></div>
+          <div style="font-size:12px;color:var(--t2)" id="out-tier-next">Maximum Swarm tier unlocked</div>
+
+          <div class="tier-metrics">
+            <div class="tier-m">
+              <div class="tm-k">Relayer Rebate</div>
+              <div class="tm-v" style="color:var(--acc)" id="out-rebate">100% (0-Fee)</div>
+            </div>
+            <div class="tier-m">
+              <div class="tm-k">Daily PIR Quota</div>
+              <div class="tm-v" id="out-pir">50,000 / day</div>
+            </div>
+            <div class="tier-m">
+              <div class="tm-k">Est. Fee Savings</div>
+              <div class="tm-v" style="color:var(--emerald)" id="out-savings">$2,400 / mo</div>
+            </div>
+          </div>
+          <div style="font-size:11.5px;color:var(--t3);margin-top:10px" id="out-lane">Top FOCIL/8141 priority</div>
+        </div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+          <button id="btn-load-sandbox" type="button" class="btn primary" style="flex:1">Load into Sandbox Stake</button>
+          <a class="btn" href="https://app.uniswap.org/swap?chain=mainnet&amp;inputCurrency=ETH&amp;outputCurrency=0xc1A5D2A623C44408553Fe720570530e1710b9F46" target="_blank" rel="noopener">Buy $EPH on Uniswap</a>
+        </div>
+
+        <div class="disclaimer">
+          <strong>Scenario Model Notice:</strong> All USD, FDV, P&amp;L, and fee-yield outputs are deterministic math based solely on your chosen inputs. They are not guaranteed APY, projections, or financial advice. Real staking yield depends entirely on live post-launch network fee volume.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LIVE MAINNET WALLET CHECK + INTERACTIVE SANDBOX -->
+  <section id="workspace" class="block">
+    <div class="sec-head">
+      <div>
+        <h2>Live Mainnet $EPH Tier Check &amp; Interactive Sandbox</h2>
+        <p>Verify your real Ethereum Mainnet $EPH balance and Holder Tier right now with zero gas, or switch to Sandbox mode to test all 5 non-burn contracts end to end.</p>
+      </div>
+    </div>
+
+    <div class="wallet-card">
+      <div>
+        <h3 id="wallet-mode-title" style="font-size:17px;font-weight:700">Live Ethereum Mainnet $EPH Check</h3>
+        <p id="wallet-mode-desc" style="font-size:13.2px;color:var(--t2);margin-top:4px"></p>
+        <div class="wallet-meta num">
+          <div class="wm-item"><div class="wm-k">$EPH Balance</div><div class="wm-v" id="wm-bal">Not checked yet</div></div>
+          <div class="wm-item"><div class="wm-k">Holder Tier</div><div class="wm-v" style="color:var(--acc)" id="wm-tier">-</div></div>
+          <div class="wm-item"><div class="wm-k">Relayer Rebate</div><div class="wm-v" id="wm-rebate">-</div></div>
+          <div class="wm-item"><div class="wm-k">PIR Quota</div><div class="wm-v" id="wm-pir">-</div></div>
+        </div>
+      </div>
+      <div>
+        <div style="font:600 11.5px var(--mono);color:var(--t3);text-transform:uppercase;margin-bottom:7px">Read-Only Mainnet Address Lookup (0 Gas)</div>
+        <div class="lookup-row">
+          <div class="input-box">
+            <input id="lookup-addr" type="text" placeholder="0x... Ethereum address" aria-label="Ethereum address to check">
+          </div>
+          <button id="btn-lookup" type="button" class="btn">Check</button>
+        </div>
+        <div id="lookup-status" style="font-size:12px;color:var(--t3);margin-top:7px">Reads ERC-20 balanceOf on Ethereum Mainnet (0xc1A5...9F46).</div>
+      </div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="stake">1. Stake &amp; Fee-Yield</button>
+      <button type="button" class="tab-btn" data-tab="bonds">2. 5-Role Operator Bonds</button>
+      <button type="button" class="tab-btn" data-tab="quotas">3. Holder Quotas &amp; Fee Quote</button>
+      <button type="button" class="tab-btn" data-tab="insurance">4. Insurance Reserve &amp; Contracts</button>
+    </div>
+
+    <!-- TAB 1: STAKE -->
+    <div class="tab-panel active" data-panel="stake">
+      <div class="two-col">
+        <div class="panel">
+          <div class="field-row">
+            <h3 style="font-size:17px;font-weight:700">EphFeeYieldStakingVault</h3>
+            <span class="pill subtle" id="sim-day">Day 0</span>
+          </div>
+          <p style="font-size:13px;color:var(--t2);margin:6px 0 16px">Stake $EPH to earn 50% of real network fees in ETH and buyback-and-stake $EPH. Choose a lock boost up to 2.0x.</p>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="sim-stake-input">Amount to Stake ($EPH)</label>
+              <span class="field-hint num">Available: <strong id="sim-wallet-eph">250,000 $EPH</strong></span>
+            </div>
+            <div class="input-box">
+              <span class="prefix">$EPH</span>
+              <input id="sim-stake-input" type="number" min="0" step="1000" value="100000">
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-row"><label>Lock Tier</label></div>
+            <div class="seg-3">
+              <button type="button" class="seg-opt" data-sim-lock="0"><div class="seg-title">Flexible</div><div class="seg-sub">1.0x</div></button>
+              <button type="button" class="seg-opt active" data-sim-lock="1"><div class="seg-title">90 Days</div><div class="seg-sub">1.5x</div></button>
+              <button type="button" class="seg-opt" data-sim-lock="2"><div class="seg-title">365 Days</div><div class="seg-sub">2.0x</div></button>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px">
+            <div class="btn-wrap">
+              <button id="btn-stake" type="button" class="btn primary">Stake $EPH</button>
+              <div id="reason-stake" class="btn-reason"></div>
+            </div>
+            <div class="btn-wrap">
+              <button id="btn-unstake" type="button" class="btn">Unstake All</button>
+              <div id="reason-unstake" class="btn-reason"></div>
+            </div>
+            <div class="btn-wrap">
+              <button id="btn-claim" type="button" class="btn">Claim ETH + $EPH Yield</button>
+              <div id="reason-claim" class="btn-reason"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel num">
+          <h3 style="font-size:17px;font-weight:700">Live Staking &amp; 40/50/10 Fee Router</h3>
+          <p style="font-size:13px;color:var(--t2);margin-top:6px">Every routed fee unit splits deterministically with 0% burn (rounding dust flows to Insurance Reserve).</p>
+
+          <div class="split-bar" aria-label="40% operators, 50% stakers, 10% insurance">
+            <div class="sb-op"></div>
+            <div class="sb-st"></div>
+            <div class="sb-in"></div>
+          </div>
+          <div class="split-legend">
+            <span><span class="dot-sq" style="background:#60a5fa"></span>40% Operators</span>
+            <span><span class="dot-sq" style="background:var(--acc)"></span>50% $EPH Stakers</span>
+            <span><span class="dot-sq" style="background:var(--emerald)"></span>10% Insurance Reserve</span>
+            <span style="color:var(--t3)">0% Burn</span>
+          </div>
+
+          <div class="out-grid" style="margin-top:18px">
+            <div class="out-card">
+              <div class="oc-k">Your Staked $EPH</div>
+              <div class="oc-v" id="sim-staked-eph">0 $EPH</div>
+              <div class="oc-s" id="sim-lock-info">No active stake</div>
+            </div>
+            <div class="out-card">
+              <div class="oc-k">Pending Real Yield</div>
+              <div class="oc-v" style="color:var(--acc)" id="sim-pending">0.0000 ETH + 0.0 $EPH</div>
+              <div class="oc-s">Claimable in Sandbox</div>
+            </div>
+            <div class="out-card">
+              <div class="oc-k">Total Claimed</div>
+              <div class="oc-v" id="sim-claimed">0.0000 ETH + 0.0 $EPH</div>
+              <div class="oc-s">50% Staker Pool</div>
+            </div>
+            <div class="out-card">
+              <div class="oc-k">Routed to Operators</div>
+              <div class="oc-v" id="sim-op-fees">0.0000 ETH + 0.0 $EPH</div>
+              <div class="oc-s">40% Active Operator Pool</div>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">
+            <div class="btn-wrap">
+              <button id="btn-sim-fees" type="button" class="btn sm primary">Simulate Fee Inflow (+0.5 ETH, +10k $EPH)</button>
+              <div id="reason-sim-fees" class="btn-reason"></div>
+            </div>
+            <div class="btn-wrap">
+              <button id="btn-adv-1" type="button" class="btn sm">Advance +1 Day</button>
+              <div id="reason-adv-1" class="btn-reason"></div>
+            </div>
+            <div class="btn-wrap">
+              <button id="btn-adv-7" type="button" class="btn sm">Advance +7 Days</button>
+              <div id="reason-adv-7" class="btn-reason"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: OPERATOR BONDS -->
+    <div class="tab-panel" data-panel="bonds">
+      <div style="margin-bottom:14px;color:var(--t2);font-size:13.5px">
+        <strong>EphOperatorBondRegistry:</strong> Every network operator locks slashable $EPH collateral per role. Unbonding requires a 7-day cooldown during which bonds remain 100% slashable directly into the Insurance Reserve.
+      </div>
+      <div id="roles-grid" class="role-grid"></div>
+    </div>
+
+    <!-- TAB 3: HOLDER QUOTAS -->
+    <div class="tab-panel" data-panel="quotas">
+      <div class="panel">
+        <h3 style="font-size:17px;font-weight:700;margin-bottom:6px">EphHolderQuotaOracle (Hold-to-Use Utility)</h3>
+        <p style="font-size:13.2px;color:var(--t2);margin-bottom:16px">Wallets, privacy power users, and AI agent swarms unlock deterministic relayer fee rebates and daily PIR quotas simply by holding or staking $EPH.</p>
+        <div style="overflow-x:auto">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th>Tier</th>
+                <th>Minimum $EPH</th>
+                <th>Relayer Fee Rebate</th>
+                <th>Daily PIR Scan Quota</th>
+                <th>Inclusion Priority</th>
+              </tr>
+            </thead>
+            <tbody id="quotas-tbody"></tbody>
+          </table>
+        </div>
+        <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--line);display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <label for="quote-base-eth" style="font-size:13px;color:var(--t2);font-weight:600">Test Base Relayer Fee (ETH):</label>
+          <div class="input-box" style="width:150px;height:36px">
+            <input id="quote-base-eth" type="number" min="0" step="0.001" value="0.005">
+          </div>
+          <span id="quote-result" class="mono" style="font-size:12.5px;color:var(--acc)"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: INSURANCE & CONTRACTS -->
+    <div class="tab-panel" data-panel="insurance">
+      <div class="two-col">
+        <div class="panel num">
+          <h3 style="font-size:17px;font-weight:700">EphInsuranceReserveVault</h3>
+          <p style="font-size:13px;color:var(--t2);margin:6px 0 14px">Receives 10% of all routed fees plus 100% of slashed operator bonds. Protected by a 2-day timelock and a strict 10% maximum single-claim cap.</p>
+          <div class="out-grid">
+            <div class="out-card">
+              <div class="oc-k">Reserve ETH</div>
+              <div class="oc-v" id="ins-eth">1.2500 ETH</div>
+              <div class="oc-s">Protocol-owned protection</div>
+            </div>
+            <div class="out-card">
+              <div class="oc-k">Reserve $EPH</div>
+              <div class="oc-v" style="color:var(--emerald)" id="ins-eph">15,000.0 $EPH</div>
+              <div class="oc-s">Fees + 100% of slashed bonds</div>
+            </div>
+            <div class="out-card">
+              <div class="oc-k">Total Slashed to Insurance</div>
+              <div class="oc-v" id="ins-slashed">0.0 $EPH</div>
+              <div class="oc-s">0 $EPH burned (0x0 &amp; 0x..dEaD = 0)</div>
+            </div>
+            <div class="out-card">
+              <div class="oc-k">Max Single Claim (10% Cap)</div>
+              <div class="oc-v" style="font-size:15px" id="ins-cap">1,500.0 $EPH / 0.1250 ETH</div>
+              <div class="oc-s">2-day mandatory timelock</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" id="contracts">
+          <h3 style="font-size:17px;font-weight:700">$EPH Token &amp; Non-Burn Contract Suite</h3>
+          <p style="font-size:13px;color:var(--t2);margin-top:6px">
+            <strong>$EPH Mainnet Contract (Ethereum):</strong><br>
+            <span class="mono" style="color:var(--t1);word-break:break-all">0xc1A5D2A623C44408553Fe720570530e1710b9F46</span>
+          </p>
+          <div class="contract-links">
+            <a class="ext-link" href="https://etherscan.io/token/0xc1A5D2A623C44408553Fe720570530e1710b9F46" target="_blank" rel="noopener">Etherscan ($EPH)</a>
+            <a class="ext-link" href="https://sourcify.dev/#/lookup/0xc1A5D2A623C44408553Fe720570530e1710b9F46" target="_blank" rel="noopener">Sourcify ($EPH)</a>
+            <a class="ext-link" href="/eph">$EPH Token Proof</a>
+            <a class="ext-link" href="/stats">Unified Proof Hub</a>
+          </div>
+          <div style="margin-top:16px;font-size:12.8px;color:var(--t2);line-height:1.55">
+            <strong>5 Non-Burn Contracts (Solidity 0.8.28, Pre-Mainnet Preview):</strong><br>
+            1. <span class="mono">EphOperatorBondRegistry</span> (median gas: bond 133,979 / slash 166,690)<br>
+            2. <span class="mono">EphFeeYieldStakingVault</span> (median gas: stake 241,171 / claim 63,164)<br>
+            3. <span class="mono">EphFeeRouter</span> (40/50/10 split, 0% burn; routeEth 195,395 / routeEph 314,310)<br>
+            4. <span class="mono">EphHolderQuotaOracle</span> (quoteFee 11,968 gas)<br>
+            5. <span class="mono">EphInsuranceReserveVault</span> (2d timelock, 10% cap)
+          </div>
+        </div>
+      </div>
+
+      <div class="honesty">
+        <h3>What proofs and tests do not cover</h3>
+        <ul>
+          <li><strong>Pre-mainnet status:</strong> The 5 non-burn staking, bond, fee-router, quota, and insurance contracts have passed 34/34 Foundry unit, fuzz (512 runs), and 6 stateful invariant tests plus Slither (--fail-high exit 0) locally, and are not yet deployed to Ethereum Mainnet.</li>
+          <li><strong>Live wallet reads only:</strong> Connecting a wallet today performs a read-only Mainnet ERC-20 <span class="mono">balanceOf</span> check on <span class="mono">0xc1A5D2A623C44408553Fe720570530e1710b9F46</span> with zero gas and zero transaction signing.</li>
+          <li><strong>ERC-20 assumption &amp; scenario math:</strong> Contracts assume standard ERC-20 transfer semantics without fee-on-transfer hooks. Calculator outputs are scenario math from user-selected assumptions, not guaranteed yield or financial advice.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot-in">
+    <span>EPH Network | ephemeral private Ethereum | $EPH: 0xc1A5D2A623C44408553Fe720570530e1710b9F46</span>
+    <div class="foot-links">
+      <a href="/">Home</a>
+      <a href="/receive">Private Receive</a>
+      <a href="/stats">Proof Hub</a>
+      <a href="/eph">$EPH Proof</a>
+      <a href="https://github.com/siriusthemaster" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://x.com/ephemeral_eth" target="_blank" rel="noopener">X</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  const EPH_CA = "0xc1A5D2A623C44408553Fe720570530e1710b9F46";
+  const TOTAL_SUPPLY = 1_000_000_000;
+  const MAINNET_RPC = "https://ethereum-rpc.publicnode.com";
+  const EFFECTIVE_FEE_RATE = 0.0015; // 0.15% modeled average fee capture across stealth sweeps, x402, PIR
+
+  const LOCK_TIERS = [
+    { id: 0, name: "Flexible", days: 0, mult: 1.0, label: "Flexible (1.0x)" },
+    { id: 1, name: "90 Days", days: 90, mult: 1.5, label: "90 Days (1.5x)" },
+    { id: 2, name: "365 Days", days: 365, mult: 2.0, label: "365 Days (2.0x)" },
+  ];
+
+  const HOLDER_TIERS = [
+    { id: 0, name: "Standard", min: 0, rebatePct: 0, pirDay: 50, lane: "Standard inclusion", sampleMonthlyBaseUsd: 0, sampleDesc: "0% relayer rebate" },
+    { id: 1, name: "Builder", min: 2_000, rebatePct: 25, pirDay: 500, lane: "Priority lane", sampleMonthlyBaseUsd: 60, sampleDesc: "Based on $60/mo builder relay + PIR usage" },
+    { id: 2, name: "Wallet", min: 10_000, rebatePct: 60, pirDay: 5_000, lane: "High-priority FOCIL/8141", sampleMonthlyBaseUsd: 450, sampleDesc: "Based on $450/mo wallet relay + PIR usage" },
+    { id: 3, name: "Swarm", min: 100_000, rebatePct: 100, pirDay: 50_000, lane: "Top FOCIL/8141 priority", sampleMonthlyBaseUsd: 2_400, sampleDesc: "Based on $2,400/mo AI agent swarm relay + PIR usage" },
+  ];
+
+  const ROLES = [
+    { id: 0, name: "8141/7702 Relayer", minBond: 5_000, detail: "Submits EIP-8141 frames and EIP-7702 delegated sweeps for gasless receive." },
+    { id: 1, name: "PIR Node", minBond: 5_000, detail: "Serves Private Information Retrieval stealth scan queries without leaking view keys." },
+    { id: 2, name: "ZK Prover / ASP", minBond: 10_000, detail: "Generates association set and innocence proofs for compliant private sweeps." },
+    { id: 3, name: "Keystore Sync", minBond: 5_000, detail: "Relays encrypted cross-device keystore updates between user wallets." },
+    { id: 4, name: "XMSS Witness", minBond: 5_000, detail: "Publishes stateless post-quantum XMSS signature witnesses." },
+  ];
+
+  const state = {
+    mode: "mainnet", // "mainnet" | "sandbox"
+    activeTab: "stake",
+    livePriceUsd: 0.0002373,
+    liveEthUsd: 1543,
+    liveFdvUsd: 237369,
+    priceSource: "Fallback reference ($0.0002373)",
+
+    // Wallet / Mainnet read state
+    walletAddress: null,
+    walletChainId: null,
+    mainnetEphBalance: null,
+    lookupAddress: "",
+    lookupEphBalance: null,
+    lookupStatus: "",
+
+    // Calculator state
+    calc: {
+      entryPrice: 0.0002373,
+      usdInvestment: 237.3,
+      ephAmount: 1_000_000,
+      targetMult: 10, // null if custom
+      targetPrice: 0.002373,
+      lockId: 2, // 365d 2.0x default
+      dailyVolumeUsd: 2_500_000,
+      stakedPct: 25,
+    },
+
+    // Interactive Sandbox state (pre-loaded with 250,000 $EPH)
+    sim: {
+      day: 0,
+      walletEph: 250_000,
+      stakedEph: 0,
+      lockId: 1,
+      unlockDay: 0,
+      otherWeightedStake: 120_000,
+      pendingEth: 0,
+      pendingEph: 0,
+      claimedEth: 0,
+      claimedEph: 0,
+      operatorFeesEth: 0,
+      operatorFeesEph: 0,
+      insuranceEth: 1.25,
+      insuranceEph: 15_000,
+      totalSlashedEph: 0,
+      stakeInput: "100000",
+      quoteBaseEth: "0.005",
+      roles: ROLES.map(() => ({ bonded: 0, unbonding: 0, unbondReadyDay: 0, active: false, input: "" })),
+    },
+  };
+
+  function $(id) {
+    return document.getElementById(id);
+  }
+
+  function fmtNum(n, maxDec) {
+    if (!Number.isFinite(n)) return "0";
+    const dec = maxDec !== undefined ? maxDec : (Math.abs(n) >= 1000 ? 0 : Math.abs(n) >= 1 ? 2 : 4);
+    return n.toLocaleString("en-US", { maximumFractionDigits: dec });
+  }
+
+  function fmtUsd(n) {
+    if (!Number.isFinite(n)) return "$0";
+    const abs = Math.abs(n);
+    const sign = n < 0 ? "-" : "";
+    if (abs >= 1_000_000_000) return sign + "$" + (abs / 1_000_000_000).toFixed(2) + "B";
+    if (abs >= 1_000_000) return sign + "$" + (abs / 1_000_000).toFixed(2) + "M";
+    if (abs >= 10_000) return sign + "$" + abs.toLocaleString("en-US", { maximumFractionDigits: 0 });
+    if (abs >= 1) return sign + "$" + abs.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return sign + "$" + abs.toFixed(6);
+  }
+
+  function fmtPrice(p) {
+    if (!Number.isFinite(p) || p <= 0) return "$0.00";
+    if (p >= 1) return "$" + p.toFixed(2);
+    if (p >= 0.01) return "$" + p.toFixed(4);
+    return "$" + p.toFixed(7).replace(/0+$/, "").replace(/.$/, "");
+  }
+
+  function shortAddr(addr) {
+    if (!addr || addr.length < 10) return addr || "";
+    return addr.slice(0, 6) + "..." + addr.slice(-4);
+  }
+
+  function tierForEph(amount) {
+    for (let i = HOLDER_TIERS.length - 1; i >= 0; i--) {
+      if (amount >= HOLDER_TIERS[i].min) return HOLDER_TIERS[i];
+    }
+    return HOLDER_TIERS[0];
+  }
+
+  function setStatus(text, isWarn) {
+    const el = $("status-text");
+    const dot = $("status-dot");
+    if (el) el.textContent = text;
+    if (dot) dot.className = "status-dot" + (isWarn ? " warn" : "");
+  }
+
+  // ---- Live Mainnet Price & Balance Readers ----
+  async function loadLiveStats() {
+    try {
+      const r = await fetch("/eph-stats.json", { cache: "no-store" });
+      if (!r.ok) return;
+      const d = await r.json();
+      if (d && typeof d.priceUsd === "number" && d.priceUsd > 0) {
+        state.livePriceUsd = d.priceUsd;
+        state.liveFdvUsd = d.fdvUsd || d.priceUsd * TOTAL_SUPPLY;
+        if (typeof d.priceEth === "number" && d.priceEth > 0) {
+          state.liveEthUsd = d.priceUsd / d.priceEth;
+        }
+        state.priceSource = "Live via /eph-stats.json";
+        // Sync calculator entry price on initial load
+        state.calc.entryPrice = d.priceUsd;
+        state.calc.usdInvestment = Number((state.calc.ephAmount * d.priceUsd).toFixed(2));
+        if (state.calc.targetMult) {
+          state.calc.targetPrice = d.priceUsd * state.calc.targetMult;
+        }
+        syncCalcInputs();
+        renderAll();
+      }
+    } catch (_) {
+      // Offline / standalone bundle keeps fallback price cleanly
+    }
+  }
+
+  function encodeBalanceOf(address) {
+    const clean = address.toLowerCase().replace(/^0x/, "");
+    return "0x70a08231" + clean.padStart(64, "0");
+  }
+
+  function hexToEphNumber(hex) {
+    if (!hex || hex === "0x") return 0;
+    const raw = BigInt(hex);
+    const whole = raw / 1000000000000000000n;
+    const frac = (raw % 1000000000000000000n) / 100000000000000n; // 4 decimals
+    return Number(whole) + Number(frac) / 10000;
+  }
+
+  async function readMainnetEphBalance(address, preferWallet) {
+    const data = encodeBalanceOf(address);
+    if (preferWallet && window.ethereum && state.walletChainId === 1) {
+      try {
+        const hex = await window.ethereum.request({
+          method: "eth_call",
+          params: [{ to: EPH_CA, data }, "latest"],
+        });
+        return hexToEphNumber(hex);
+      } catch (_) {
+        // Fallback to publicnode below
+      }
+    }
+    const resp = await fetch(MAINNET_RPC, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "eth_call",
+        params: [{ to: EPH_CA, data }, "latest"],
+      }),
+    });
+    if (!resp.ok) throw new Error("RPC HTTP " + resp.status);
+    const json = await resp.json();
+    if (json.error) throw new Error(json.error.message || "RPC error");
+    return hexToEphNumber(json.result);
+  }
+
+  async function connectWallet() {
+    if (!window.ethereum) {
+      setStatus("No EIP-1193 wallet detected in browser. Use Read-Only Address Lookup or Interactive Sandbox.", true);
+      return;
+    }
+    try {
+      setStatus("Connecting wallet for read-only Ethereum Mainnet $EPH balance check...", false);
+      const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+      const chainHex = await window.ethereum.request({ method: "eth_chainId" });
+      const addr = accounts && accounts[0];
+      if (!addr) {
+        setStatus("Wallet connection cancelled by user.", true);
+        return;
+      }
+      state.walletAddress = addr;
+      state.walletChainId = parseInt(chainHex, 16);
+      const bal = await readMainnetEphBalance(addr, true);
+      state.mainnetEphBalance = bal;
+      const tier = tierForEph(bal);
+      const netNote = state.walletChainId === 1
+        ? "Ethereum Mainnet"
+        : "Wallet on chain " + state.walletChainId + " (read balance via Mainnet RPC)";
+      setStatus(
+        "Connected " + shortAddr(addr) + " (" + netNote + "). Live $EPH balance: " + fmtNum(bal, 2) + " $EPH (" + tier.name + " tier eligible).",
+        state.walletChainId !== 1
+      );
+      renderAll();
+    } catch (err) {
+      setStatus("Wallet check failed: " + (err && err.message ? err.message : String(err)), true);
+    }
+  }
+
+  async function runAddressLookup() {
+    const input = $("lookup-addr");
+    const raw = (input ? input.value : "").trim();
+    if (!/^0x[0-9a-fA-F]{40}$/.test(raw)) {
+      state.lookupStatus = "Enter a valid 42-character Ethereum 0x address.";
+      setStatus("Address lookup requires a valid 0x Ethereum address.", true);
+      renderWalletCard();
+      return;
+    }
+    state.lookupAddress = raw;
+    state.lookupStatus = "Reading live Ethereum Mainnet $EPH balance...";
+    renderWalletCard();
+    try {
+      const bal = await readMainnetEphBalance(raw, false);
+      state.lookupEphBalance = bal;
+      const tier = tierForEph(bal);
+      state.lookupStatus = "Verified via Mainnet eth_call: " + fmtNum(bal, 2) + " $EPH (" + tier.name + " tier)";
+      setStatus("Read-only lookup " + shortAddr(raw) + ": " + fmtNum(bal, 2) + " $EPH (" + tier.name + " tier, " + tier.rebatePct + "% relayer rebate).", false);
+      renderAll();
+    } catch (err) {
+      state.lookupStatus = "RPC lookup failed: " + (err && err.message ? err.message : String(err));
+      setStatus(state.lookupStatus, true);
+      renderWalletCard();
+    }
+  }
+
+  // ---- Calculator ----
+  function syncCalcInputs() {
+    const c = state.calc;
+    const setVal = (id, v) => {
+      const el = $(id);
+      if (el && document.activeElement !== el) el.value = String(v);
+    };
+    setVal("calc-usd", Number(c.usdInvestment.toFixed(2)));
+    setVal("calc-eph", Math.round(c.ephAmount));
+    setVal("calc-usd-range", Math.min(250_000, Math.max(10, Math.round(c.usdInvestment))));
+    setVal("calc-entry-price", c.entryPrice);
+    setVal("calc-target-price", Number(c.targetPrice.toPrecision(6)));
+    setVal("calc-vol-range", c.dailyVolumeUsd);
+    setVal("calc-staked-range", c.stakedPct);
+  }
+
+  function renderCalculator() {
+    const c = state.calc;
+    const lock = LOCK_TIERS[c.lockId];
+    const eph = Math.max(0, c.ephAmount);
+    const entry = Math.max(1e-9, c.entryPrice);
+    const target = Math.max(1e-9, c.targetPrice);
+    const usdIn = Math.max(0, c.usdInvestment);
+
+    const projectedUsd = eph * target;
+    const pnlUsd = projectedUsd - usdIn;
+    const mult = target / entry;
+    const targetFdv = target * TOTAL_SUPPLY;
+
+    const annualFeesUsd = c.dailyVolumeUsd * 365 * EFFECTIVE_FEE_RATE;
+    const stakerPoolUsd = annualFeesUsd * 0.50;
+    const stakedSupplyEph = TOTAL_SUPPLY * (c.stakedPct / 100);
+    const userWeighted = eph * lock.mult;
+    const totalWeighted = stakedSupplyEph * 1.35 + userWeighted;
+    const share = totalWeighted > 0 ? userWeighted / totalWeighted : 0;
+    const annualYieldUsd = stakerPoolUsd * share;
+    const annualYieldEth = state.liveEthUsd > 0 ? annualYieldUsd / state.liveEthUsd : 0;
+    const annualYieldEph = target > 0 ? annualYieldUsd / target : 0;
+    const modeledApy = usdIn > 0 ? (annualYieldUsd / usdIn) * 100 : 0;
+
+    const tier = tierForEph(eph);
+    const nextTier = HOLDER_TIERS[tier.id + 1] || null;
+    const progressPct = nextTier
+      ? Math.min(100, Math.max(0, ((eph - tier.min) / (nextTier.min - tier.min)) * 100))
+      : 100;
+    const monthlySavingsUsd = (tier.sampleMonthlyBaseUsd * tier.rebatePct) / 100;
+
+    $("out-proj-usd").textContent = fmtUsd(projectedUsd);
+    $("out-pnl").textContent =
+      (pnlUsd >= 0 ? "+" : "") + fmtUsd(pnlUsd) + " (" + mult.toFixed(mult >= 10 ? 1 : 2) + "x scenario)";
+    $("out-pnl").style.color = pnlUsd >= 0 ? "var(--emerald)" : "var(--red)";
+    $("out-fdv-badge").textContent = "Scenario FDV: " + fmtUsd(targetFdv);
+
+    $("out-yield-usd").textContent = fmtUsd(annualYieldUsd) + " / yr";
+    $("out-yield-sub").textContent =
+      fmtNum(annualYieldEth, 3) + " ETH + " + fmtNum(annualYieldEph, 0) + " $EPH eq.";
+    $("out-apy").textContent = modeledApy >= 1000 ? ">999%" : modeledApy.toFixed(1) + "%";
+    $("out-apy-sub").textContent = "50% staker pool (" + fmtUsd(stakerPoolUsd) + "/yr)";
+
+    $("out-tier-name").textContent = tier.name + " Tier";
+    $("out-tier-pill").textContent = tier.rebatePct === 100 ? "0-FEE RELAYER" : tier.rebatePct + "% REBATE";
+    $("out-tier-prog").style.width = progressPct.toFixed(1) + "%";
+    $("out-tier-next").textContent = nextTier
+      ? fmtNum(Math.max(0, nextTier.min - eph), 0) + " $EPH to " + nextTier.name + " (" + fmtNum(nextTier.min, 0) + " $EPH)"
+      : "Maximum Swarm tier unlocked (0-fee relayer + 50,000 PIR/day)";
+
+    $("out-rebate").textContent = tier.rebatePct === 100 ? "100% (0-Fee)" : tier.rebatePct + "%";
+    $("out-pir").textContent = fmtNum(tier.pirDay, 0) + " / day";
+    $("out-savings").textContent = fmtUsd(monthlySavingsUsd) + " / mo";
+    $("out-lane").textContent = tier.lane + " (" + tier.sampleDesc + ")";
+
+    $("calc-vol-label").textContent = fmtUsd(c.dailyVolumeUsd) + " / day";
+    $("calc-staked-label").textContent = c.stakedPct + "% (" + fmtNum((TOTAL_SUPPLY * c.stakedPct) / 100, 0) + " $EPH)";
+    $("calc-target-fdv-hint").textContent = "FDV: " + fmtUsd(targetFdv);
+
+    document.querySelectorAll("[data-mult]").forEach((btn) => {
+      const m = Number(btn.getAttribute("data-mult"));
+      btn.classList.toggle("active", c.targetMult === m);
+    });
+    document.querySelectorAll("[data-calc-lock]").forEach((btn) => {
+      const id = Number(btn.getAttribute("data-calc-lock"));
+      btn.classList.toggle("active", c.lockId === id);
+    });
+  }
+
+  // ---- KPI & Wallet Card ----
+  function renderKpis() {
+    $("kpi-price").textContent = fmtPrice(state.livePriceUsd);
+    $("kpi-fdv").textContent = "FDV " + fmtUsd(state.liveFdvUsd) + " (" + state.priceSource + ")";
+  }
+
+  function activeUserEphScore() {
+    if (state.mode === "sandbox") {
+      return state.sim.walletEph + state.sim.stakedEph;
+    }
+    if (state.mainnetEphBalance !== null) return state.mainnetEphBalance;
+    if (state.lookupEphBalance !== null) return state.lookupEphBalance;
+    return 0;
+  }
+
+  function renderWalletCard() {
+    const modeTitle = $("wallet-mode-title");
+    const modeDesc = $("wallet-mode-desc");
+    const balEl = $("wm-bal");
+    const tierEl = $("wm-tier");
+    const rebateEl = $("wm-rebate");
+    const pirEl = $("wm-pir");
+    const lookupNote = $("lookup-status");
+
+    if (state.mode === "sandbox") {
+      const total = state.sim.walletEph + state.sim.stakedEph;
+      const tier = tierForEph(total);
+      modeTitle.textContent = "Interactive Sandbox Active (Day " + state.sim.day + ")";
+      modeDesc.textContent = "Pre-loaded with 250,000 simulated $EPH. Test staking, 40/50/10 fee routing, 5-role operator bonds, slashing-to-insurance, and time locks with zero gas.";
+      balEl.textContent = fmtNum(state.sim.walletEph, 0) + " liquid / " + fmtNum(state.sim.stakedEph, 0) + " staked";
+      tierEl.textContent = tier.name;
+      rebateEl.textContent = tier.rebatePct === 100 ? "100% (0-Fee)" : tier.rebatePct + "%";
+      pirEl.textContent = fmtNum(tier.pirDay, 0) + "/day";
+    } else {
+      const hasWallet = state.walletAddress !== null;
+      const hasLookup = state.lookupEphBalance !== null;
+      const bal = hasWallet ? (state.mainnetEphBalance || 0) : hasLookup ? state.lookupEphBalance : 0;
+      const tier = tierForEph(bal);
+      modeTitle.textContent = hasWallet
+        ? "Live Ethereum Mainnet Check: " + shortAddr(state.walletAddress)
+        : hasLookup
+          ? "Read-Only Mainnet Check: " + shortAddr(state.lookupAddress)
+          : "Live Ethereum Mainnet $EPH Check (Pre-Mainnet Staking Preview)";
+      modeDesc.textContent = "Connect your wallet or paste any Ethereum address to verify real mainnet $EPH balance and Holder Tier eligibility right now (zero gas). Staking and bond contracts are locally verified (Foundry 34/34, Slither clean) in pre-mainnet preview; switch to Sandbox to execute full flows.";
+      balEl.textContent = (hasWallet || hasLookup) ? fmtNum(bal, 2) + " $EPH (" + fmtUsd(bal * state.livePriceUsd) + ")" : "Not checked yet";
+      tierEl.textContent = (hasWallet || hasLookup) ? tier.name : "Connect or lookup";
+      rebateEl.textContent = (hasWallet || hasLookup) ? (tier.rebatePct === 100 ? "100% (0-Fee)" : tier.rebatePct + "%") : "-";
+      pirEl.textContent = (hasWallet || hasLookup) ? fmtNum(tier.pirDay, 0) + "/day" : "-";
+    }
+    if (lookupNote) lookupNote.textContent = state.lookupStatus || "Reads ERC-20 balanceOf on Ethereum Mainnet (0xc1A5...9F46).";
+
+    // Update top buttons
+    const cBtn = $("btn-connect");
+    if (cBtn) {
+      cBtn.textContent = state.walletAddress ? shortAddr(state.walletAddress) : "Connect Wallet";
+    }
+    $("mode-mainnet").classList.toggle("active", state.mode === "mainnet");
+    $("mode-sandbox").classList.toggle("active", state.mode === "sandbox");
+  }
+
+  // ---- Workspace: Stake & Yield ----
+  function setActionBtn(btnId, reasonId, disabledReason) {
+    const btn = $(btnId);
+    const rEl = $(reasonId);
+    if (!btn) return;
+    if (disabledReason) {
+      btn.disabled = true;
+      btn.setAttribute("data-reason", disabledReason);
+      if (rEl) {
+        rEl.textContent = "Disabled: " + disabledReason;
+        rEl.style.display = "block";
+      }
+    } else {
+      btn.disabled = false;
+      btn.removeAttribute("data-reason");
+      if (rEl) {
+        rEl.textContent = "";
+        rEl.style.display = "none";
+      }
+    }
+  }
+
+  function renderStakeTab() {
+    const s = state.sim;
+    const isSandbox = state.mode === "sandbox";
+    const lock = LOCK_TIERS[s.lockId];
+    const amt = Number(s.stakeInput) || 0;
+
+    $("sim-day").textContent = "Day " + s.day;
+    $("sim-wallet-eph").textContent = fmtNum(s.walletEph, 2) + " $EPH";
+    $("sim-staked-eph").textContent = fmtNum(s.stakedEph, 2) + " $EPH";
+    $("sim-lock-info").textContent = s.stakedEph > 0
+      ? lock.label + (s.unlockDay > s.day ? " (unlocks Day " + s.unlockDay + ")" : " (unlocked)")
+      : "No active stake";
+    $("sim-pending").textContent = fmtNum(s.pendingEth, 4) + " ETH + " + fmtNum(s.pendingEph, 1) + " $EPH";
+    $("sim-claimed").textContent = fmtNum(s.claimedEth, 4) + " ETH + " + fmtNum(s.claimedEph, 1) + " $EPH";
+    $("sim-op-fees").textContent = fmtNum(s.operatorFeesEth, 4) + " ETH + " + fmtNum(s.operatorFeesEph, 1) + " $EPH";
+
+    document.querySelectorAll("[data-sim-lock]").forEach((btn) => {
+      btn.classList.toggle("active", Number(btn.getAttribute("data-sim-lock")) === s.lockId);
+    });
+
+    // Strict disabled-button reasons
+    let stakeReason = null;
+    if (!isSandbox) stakeReason = "Contracts are in pre-mainnet preview. Switch to Sandbox mode to test staking.";
+    else if (amt <= 0) stakeReason = "Enter a $EPH stake amount greater than 0.";
+    else if (amt > s.walletEph) stakeReason = "Insufficient sandbox balance (" + fmtNum(s.walletEph, 0) + " $EPH available).";
+    setActionBtn("btn-stake", "reason-stake", stakeReason);
+
+    let unstakeReason = null;
+    if (!isSandbox) unstakeReason = "Contracts are in pre-mainnet preview. Switch to Sandbox mode to test unstaking.";
+    else if (s.stakedEph <= 0) unstakeReason = "No staked $EPH balance to withdraw.";
+    else if (s.day < s.unlockDay) unstakeReason = "Stake is time-locked until Day " + s.unlockDay + " (" + (s.unlockDay - s.day) + " days remaining). Use Advance +7 Days to test unlock.";
+    setActionBtn("btn-unstake", "reason-unstake", unstakeReason);
+
+    let claimReason = null;
+    if (!isSandbox) claimReason = "Contracts are in pre-mainnet preview. Switch to Sandbox mode to test reward claims.";
+    else if (s.pendingEth <= 0 && s.pendingEph <= 0) claimReason = "No accrued rewards yet. Stake $EPH and click Simulate Fee Inflow.";
+    setActionBtn("btn-claim", "reason-claim", claimReason);
+
+    const simOnlyReason = isSandbox ? null : "Switch to Sandbox mode to simulate network fee inflow or time advancement.";
+    setActionBtn("btn-sim-fees", "reason-sim-fees", simOnlyReason);
+    setActionBtn("btn-adv-1", "reason-adv-1", simOnlyReason);
+    setActionBtn("btn-adv-7", "reason-adv-7", simOnlyReason);
+  }
+
+  function renderRolesTab() {
+    const container = $("roles-grid");
+    if (!container) return;
+    const isSandbox = state.mode === "sandbox";
+    const s = state.sim;
+    container.innerHTML = ROLES.map((role, idx) => {
+      const r = s.roles[idx];
+      const statusPill = r.active
+        ? '<span class="pill emerald">Active Bond</span>'
+        : r.unbonding > 0
+          ? '<span class="pill amber">Unbonding (Day ' + r.unbondReadyDay + ')</span>'
+          : '<span class="pill subtle">Inactive</span>';
+
+      const bondReason = !isSandbox
+        ? "Pre-mainnet preview: switch to Sandbox to bond."
+        : s.walletEph < role.minBond
+          ? "Need at least " + fmtNum(role.minBond, 0) + " $EPH in sandbox wallet."
+          : "";
+      const reqUnbondReason = !isSandbox
+        ? "Pre-mainnet preview: switch to Sandbox."
+        : r.bonded <= 0
+          ? "No active bonded $EPH in this role."
+          : "";
+      const compUnbondReason = !isSandbox
+        ? "Pre-mainnet preview: switch to Sandbox."
+        : r.unbonding <= 0
+          ? "No pending unbond request."
+          : s.day < r.unbondReadyDay
+            ? "7-day unbonding cooldown ends on Day " + r.unbondReadyDay + "."
+            : "";
+      const slashReason = !isSandbox
+        ? "Pre-mainnet preview: switch to Sandbox."
+        : (r.bonded + r.unbonding) <= 0
+          ? "No bonded or unbonding $EPH to slash."
+          : "";
+
+      return (
+        '<div class="role-card">' +
+          '<div class="role-head"><h4>' + role.name + '</h4>' + statusPill + '</div>' +
+          '<p style="font-size:13px;color:var(--t2)">' + role.detail + '</p>' +
+          '<div class="role-stats num">' +
+            '<div><div class="wm-k">Min Bond</div><div class="mono" style="font-weight:700">' + fmtNum(role.minBond, 0) + ' $EPH</div></div>' +
+            '<div><div class="wm-k">Your Bonded</div><div class="mono" style="font-weight:700">' + fmtNum(r.bonded, 0) + ' $EPH</div></div>' +
+            '<div><div class="wm-k">Unbonding</div><div class="mono">' + fmtNum(r.unbonding, 0) + ' $EPH</div></div>' +
+            '<div><div class="wm-k">Slash Sink</div><div class="mono" style="color:var(--emerald)">100% Insurance</div></div>' +
+          '</div>' +
+          '<div class="role-actions">' +
+            '<div class="btn-wrap">' +
+              '<button class="btn sm primary" data-role-bond="' + idx + '"' + (bondReason ? " disabled" : "") + '>Bond ' + fmtNum(role.minBond, 0) + ' $EPH</button>' +
+              (bondReason ? '<div class="btn-reason">Disabled: ' + bondReason + '</div>' : "") +
+            '</div>' +
+            '<div class="btn-wrap">' +
+              '<button class="btn sm" data-role-req-unbond="' + idx + '"' + (reqUnbondReason ? " disabled" : "") + '>Request Unbond (7d)</button>' +
+              (reqUnbondReason ? '<div class="btn-reason">Disabled: ' + reqUnbondReason + '</div>' : "") +
+            '</div>' +
+            '<div class="btn-wrap">' +
+              '<button class="btn sm" data-role-comp-unbond="' + idx + '"' + (compUnbondReason ? " disabled" : "") + '>Complete Unbond</button>' +
+              (compUnbondReason ? '<div class="btn-reason">Disabled: ' + compUnbondReason + '</div>' : "") +
+            '</div>' +
+            '<div class="btn-wrap">' +
+              '<button class="btn sm danger" data-role-slash="' + idx + '"' + (slashReason ? " disabled" : "") + '>Simulate 25% Slash</button>' +
+              (slashReason ? '<div class="btn-reason">Disabled: ' + slashReason + '</div>' : "") +
+            '</div>' +
+          '</div>' +
+        '</div>'
+      );
+    }).join("");
+  }
+
+  function renderQuotasTab() {
+    const score = activeUserEphScore();
+    const activeTier = tierForEph(score);
+    const tbody = $("quotas-tbody");
+    if (tbody) {
+      tbody.innerHTML = HOLDER_TIERS.map((t) => {
+        const isCurrent = t.id === activeTier.id;
+        return (
+          '<tr class="' + (isCurrent ? "active-row" : "") + '">' +
+            '<td><strong>' + t.name + '</strong>' + (isCurrent ? ' <span class="pill" style="margin-left:6px">Active</span>' : "") + '</td>' +
+            '<td class="mono num">' + fmtNum(t.min, 0) + ' $EPH</td>' +
+            '<td class="mono num">' + (t.rebatePct === 100 ? "100% (0-Fee)" : t.rebatePct + "%") + '</td>' +
+            '<td class="mono num">' + fmtNum(t.pirDay, 0) + ' / day</td>' +
+            '<td>' + t.lane + '</td>' +
+          '</tr>'
+        );
+      }).join("");
+    }
+    const baseFee = Math.max(0, Number(state.sim.quoteBaseEth) || 0);
+    const netFee = baseFee * (1 - activeTier.rebatePct / 100);
+    $("quote-result").textContent =
+      "Tier " + activeTier.name + " (" + fmtNum(score, 0) + " $EPH): Net relayer fee " +
+      netFee.toFixed(5) + " ETH (rebate " + activeTier.rebatePct + "%, saved " + (baseFee - netFee).toFixed(5) + " ETH per sweep).";
+  }
+
+  function renderInsuranceTab() {
+    const s = state.sim;
+    $("ins-eth").textContent = fmtNum(s.insuranceEth, 4) + " ETH";
+    $("ins-eph").textContent = fmtNum(s.insuranceEph, 1) + " $EPH";
+    $("ins-slashed").textContent = fmtNum(s.totalSlashedEph, 1) + " $EPH";
+    $("ins-cap").textContent = fmtNum(s.insuranceEph * 0.1, 1) + " $EPH / " + fmtNum(s.insuranceEth * 0.1, 4) + " ETH";
+  }
+
+  function renderTabs() {
+    document.querySelectorAll("[data-tab]").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-tab") === state.activeTab);
+    });
+    document.querySelectorAll("[data-panel]").forEach((p) => {
+      p.classList.toggle("active", p.getAttribute("data-panel") === state.activeTab);
+    });
+  }
+
+  function renderAll() {
+    renderKpis();
+    renderCalculator();
+    renderWalletCard();
+    renderTabs();
+    renderStakeTab();
+    renderRolesTab();
+    renderQuotasTab();
+    renderInsuranceTab();
+  }
+
+  // ---- Event Wiring ----
+  function bindEvents() {
+    $("mode-mainnet").addEventListener("click", () => {
+      state.mode = "mainnet";
+      setStatus("Switched to Live Ethereum Mainnet read mode (zero gas balance & tier verification).", false);
+      renderAll();
+    });
+    $("mode-sandbox").addEventListener("click", () => {
+      state.mode = "sandbox";
+      setStatus("Switched to Interactive Sandbox (250,000 simulated $EPH ready for staking, fee routing, and bonds).", false);
+      renderAll();
+    });
+    $("btn-connect").addEventListener("click", connectWallet);
+    $("btn-lookup").addEventListener("click", runAddressLookup);
+
+    // Calculator inputs
+    $("calc-usd").addEventListener("input", (e) => {
+      const v = Math.max(0, Number(e.target.value) || 0);
+      state.calc.usdInvestment = v;
+      state.calc.ephAmount = state.calc.entryPrice > 0 ? v / state.calc.entryPrice : 0;
+      syncCalcInputs();
+      renderCalculator();
+    });
+    $("calc-usd-range").addEventListener("input", (e) => {
+      const v = Math.max(0, Number(e.target.value) || 0);
+      state.calc.usdInvestment = v;
+      state.calc.ephAmount = state.calc.entryPrice > 0 ? v / state.calc.entryPrice : 0;
+      syncCalcInputs();
+      renderCalculator();
+    });
+    $("calc-eph").addEventListener("input", (e) => {
+      const v = Math.max(0, Number(e.target.value) || 0);
+      state.calc.ephAmount = v;
+      state.calc.usdInvestment = v * state.calc.entryPrice;
+      syncCalcInputs();
+      renderCalculator();
+    });
+    $("calc-entry-price").addEventListener("input", (e) => {
+      const p = Math.max(1e-9, Number(e.target.value) || 1e-9);
+      state.calc.entryPrice = p;
+      state.calc.usdInvestment = state.calc.ephAmount * p;
+      if (state.calc.targetMult) state.calc.targetPrice = p * state.calc.targetMult;
+      syncCalcInputs();
+      renderCalculator();
+    });
+    $("calc-target-price").addEventListener("input", (e) => {
+      const p = Math.max(1e-9, Number(e.target.value) || 1e-9);
+      state.calc.targetMult = null;
+      state.calc.targetPrice = p;
+      renderCalculator();
+    });
+    $("calc-vol-range").addEventListener("input", (e) => {
+      state.calc.dailyVolumeUsd = Number(e.target.value) || 50_000;
+      renderCalculator();
+    });
+    $("calc-staked-range").addEventListener("input", (e) => {
+      state.calc.stakedPct = Number(e.target.value) || 25;
+      renderCalculator();
+    });
+
+    document.querySelectorAll("[data-preset-eph]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const amt = Number(btn.getAttribute("data-preset-eph"));
+        state.calc.ephAmount = amt;
+        state.calc.usdInvestment = amt * state.calc.entryPrice;
+        syncCalcInputs();
+        renderCalculator();
+      });
+    });
+    document.querySelectorAll("[data-preset-usd]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const usd = Number(btn.getAttribute("data-preset-usd"));
+        state.calc.usdInvestment = usd;
+        state.calc.ephAmount = state.calc.entryPrice > 0 ? usd / state.calc.entryPrice : 0;
+        syncCalcInputs();
+        renderCalculator();
+      });
+    });
+    document.querySelectorAll("[data-mult]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const m = Number(btn.getAttribute("data-mult"));
+        state.calc.targetMult = m;
+        state.calc.targetPrice = state.calc.entryPrice * m;
+        syncCalcInputs();
+        renderCalculator();
+      });
+    });
+    document.querySelectorAll("[data-calc-lock]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.calc.lockId = Number(btn.getAttribute("data-calc-lock"));
+        renderCalculator();
+      });
+    });
+    $("btn-load-sandbox").addEventListener("click", () => {
+      state.mode = "sandbox";
+      state.activeTab = "stake";
+      const capped = Math.min(state.sim.walletEph, Math.max(1_000, Math.round(state.calc.ephAmount)));
+      state.sim.stakeInput = String(capped);
+      state.sim.lockId = state.calc.lockId;
+      $("sim-stake-input").value = state.sim.stakeInput;
+      setStatus("Loaded " + fmtNum(capped, 0) + " $EPH (" + LOCK_TIERS[state.sim.lockId].label + ") into Interactive Sandbox.", false);
+      renderAll();
+      const ws = $("workspace");
+      if (ws) ws.scrollIntoView({ behavior: "smooth" });
+    });
+
+    // Tabs
+    document.querySelectorAll("[data-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.activeTab = btn.getAttribute("data-tab");
+        renderTabs();
+      });
+    });
+
+    // Sandbox Stake & Fee Routing
+    $("sim-stake-input").addEventListener("input", (e) => {
+      state.sim.stakeInput = e.target.value;
+      renderStakeTab();
+    });
+    document.querySelectorAll("[data-sim-lock]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.sim.lockId = Number(btn.getAttribute("data-sim-lock"));
+        renderStakeTab();
+      });
+    });
+    $("btn-stake").addEventListener("click", () => {
+      const amt = Number(state.sim.stakeInput) || 0;
+      if (state.mode !== "sandbox" || amt <= 0 || amt > state.sim.walletEph) return;
+      const lock = LOCK_TIERS[state.sim.lockId];
+      state.sim.walletEph -= amt;
+      state.sim.stakedEph += amt;
+      state.sim.unlockDay = Math.max(state.sim.unlockDay, state.sim.day + lock.days);
+      setStatus("Sandbox: Staked " + fmtNum(amt, 0) + " $EPH with " + lock.label + " (unlocks Day " + state.sim.unlockDay + ").", false);
+      renderAll();
+    });
+    $("btn-unstake").addEventListener("click", () => {
+      if (state.mode !== "sandbox" || state.sim.stakedEph <= 0 || state.sim.day < state.sim.unlockDay) return;
+      const returned = state.sim.stakedEph;
+      state.sim.stakedEph = 0;
+      state.sim.walletEph += returned;
+      state.sim.unlockDay = 0;
+      setStatus("Sandbox: Unstaked " + fmtNum(returned, 0) + " $EPH back to wallet (0% burn, 100% conserved).", false);
+      renderAll();
+    });
+    $("btn-claim").addEventListener("click", () => {
+      if (state.mode !== "sandbox" || (state.sim.pendingEth <= 0 && state.sim.pendingEph <= 0)) return;
+      const eth = state.sim.pendingEth;
+      const eph = state.sim.pendingEph;
+      state.sim.pendingEth = 0;
+      state.sim.pendingEph = 0;
+      state.sim.claimedEth += eth;
+      state.sim.claimedEph += eph;
+      state.sim.walletEph += eph;
+      setStatus("Sandbox: Claimed " + fmtNum(eth, 4) + " ETH and " + fmtNum(eph, 1) + " $EPH real fee-yield.", false);
+      renderAll();
+    });
+    $("btn-sim-fees").addEventListener("click", () => {
+      if (state.mode !== "sandbox") return;
+      const inflowEth = 0.5;
+      const inflowEph = 10_000;
+      // 40% operators, 50% stakers, 10% insurance, 0% burn
+      state.sim.operatorFeesEth += inflowEth * 0.4;
+      state.sim.operatorFeesEph += inflowEph * 0.4;
+      state.sim.insuranceEth += inflowEth * 0.1;
+      state.sim.insuranceEph += inflowEph * 0.1;
+
+      const userWeighted = state.sim.stakedEph * LOCK_TIERS[state.sim.lockId].mult;
+      const totalWeighted = state.sim.otherWeightedStake + userWeighted;
+      const share = totalWeighted > 0 ? userWeighted / totalWeighted : 0;
+      state.sim.pendingEth += inflowEth * 0.5 * share;
+      state.sim.pendingEph += inflowEph * 0.5 * share;
+      setStatus("Sandbox: Routed 0.5 ETH + 10,000 $EPH (40% operators / 50% stakers / 10% insurance, 0% burn).", false);
+      renderAll();
+    });
+    $("btn-adv-1").addEventListener("click", () => {
+      if (state.mode !== "sandbox") return;
+      state.sim.day += 1;
+      setStatus("Sandbox: Advanced clock to Day " + state.sim.day + ".", false);
+      renderAll();
+    });
+    $("btn-adv-7").addEventListener("click", () => {
+      if (state.mode !== "sandbox") return;
+      state.sim.day += 7;
+      setStatus("Sandbox: Advanced clock by 7 days to Day " + state.sim.day + ".", false);
+      renderAll();
+    });
+
+    // Delegated role actions
+    $("roles-grid").addEventListener("click", (e) => {
+      const target = e.target.closest("button");
+      if (!target || target.disabled || state.mode !== "sandbox") return;
+      const bIdx = target.getAttribute("data-role-bond");
+      const reqIdx = target.getAttribute("data-role-req-unbond");
+      const compIdx = target.getAttribute("data-role-comp-unbond");
+      const slashIdx = target.getAttribute("data-role-slash");
+
+      if (bIdx !== null) {
+        const i = Number(bIdx);
+        const role = ROLES[i];
+        if (state.sim.walletEph < role.minBond) return;
+        state.sim.walletEph -= role.minBond;
+        state.sim.roles[i].bonded += role.minBond;
+        state.sim.roles[i].active = true;
+        setStatus("Sandbox: Bonded " + fmtNum(role.minBond, 0) + " $EPH to " + role.name + ".", false);
+        renderAll();
+      } else if (reqIdx !== null) {
+        const i = Number(reqIdx);
+        const r = state.sim.roles[i];
+        if (r.bonded <= 0) return;
+        r.unbonding += r.bonded;
+        r.bonded = 0;
+        r.active = false;
+        r.unbondReadyDay = state.sim.day + 7;
+        setStatus("Sandbox: Requested 7-day unbond for " + ROLES[i].name + " (ready Day " + r.unbondReadyDay + ", still slashable during cooldown).", false);
+        renderAll();
+      } else if (compIdx !== null) {
+        const i = Number(compIdx);
+        const r = state.sim.roles[i];
+        if (r.unbonding <= 0 || state.sim.day < r.unbondReadyDay) return;
+        state.sim.walletEph += r.unbonding;
+        const amt = r.unbonding;
+        r.unbonding = 0;
+        r.unbondReadyDay = 0;
+        setStatus("Sandbox: Completed unbond of " + fmtNum(amt, 0) + " $EPH from " + ROLES[i].name + ".", false);
+        renderAll();
+      } else if (slashIdx !== null) {
+        const i = Number(slashIdx);
+        const r = state.sim.roles[i];
+        const total = r.bonded + r.unbonding;
+        if (total <= 0) return;
+        const slashAmt = Math.round(total * 0.25);
+        const fromBonded = Math.min(r.bonded, slashAmt);
+        r.bonded -= fromBonded;
+        r.unbonding -= (slashAmt - fromBonded);
+        if (r.bonded < ROLES[i].minBond) r.active = false;
+        state.sim.insuranceEph += slashAmt;
+        state.sim.totalSlashedEph += slashAmt;
+        setStatus("Sandbox: Slashed " + fmtNum(slashAmt, 0) + " $EPH from " + ROLES[i].name + " -> 100% sent to Insurance Reserve (0% burned).", true);
+        renderAll();
+      }
+    });
+
+    // Quota fee simulator
+    $("quote-base-eth").addEventListener("input", (e) => {
+      state.sim.quoteBaseEth = e.target.value;
+      renderQuotasTab();
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    bindEvents();
+    syncCalcInputs();
+    renderAll();
+    loadLiveStats();
+  });
+})();
+
+</script>
+</body>
 </html>
