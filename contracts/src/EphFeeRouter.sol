@@ -14,13 +14,19 @@ interface IInsuranceFeeReserve {
     function depositFeeReserve(uint256 amount) external;
 }
 
+interface IEphV4BuybackZap {
+    function swapEthForEph(uint256 minEphOut, uint256 deadline, address recipient)
+        external
+        payable
+        returns (uint256 ephOut, uint256 ethSpent);
+}
+
 /// @title EphFeeRouter
 /// @notice Zero burn protocol fee splitter for stealth sweeps, private-x402 agent payments,
-///         PIR queries and innocence proofs.
-/// @dev Immutable split: 40% active operator rewards pool, 50% staker fee-yield vault,
-///      10% insurance reserve, 0% supply reduction. The constructor enforces
-///      operatorBps + stakerBps + insuranceBps == 10_000. Rounding dust goes to the
-///      insurance reserve so every routed unit is accounted for.
+///         PIR queries and innocence proofs. Supports direct ETH/EPH fee routing and
+///         Uniswap v4 Hook ETH -> $EPH buyback-and-stake routing.
+/// @dev Immutable split: operatorBps + stakerBps + insuranceBps == 10_000, 0% supply reduction.
+///      Rounding dust goes to the insurance reserve so every routed unit is accounted for.
 contract EphFeeRouter is ReentrancyGuard {
     using SafeTransferLib for IERC20;
 
@@ -48,11 +54,14 @@ contract EphFeeRouter is ReentrancyGuard {
 
     address public governance;
     address public operatorPoolRecipient;
+    IEphV4BuybackZap public buybackZap;
 
     uint256 public operatorPoolEth;
     uint256 public operatorPoolEph;
     uint256 public totalEthRouted;
     uint256 public totalEphRouted;
+    uint256 public totalEthBoughtBack;
+    uint256 public totalEphBoughtBack;
 
     event FeesRouted(
         address indexed payer,
@@ -63,13 +72,24 @@ contract EphFeeRouter is ReentrancyGuard {
         uint256 stakerShare,
         uint256 insuranceShare
     );
+    event EthFeesBoughtBackAndRouted(
+        address indexed payer,
+        FeeSource indexed source,
+        uint256 ethSpent,
+        uint256 ephBought,
+        uint256 operatorShare,
+        uint256 stakerShare,
+        uint256 insuranceShare
+    );
     event OperatorPoolWithdrawn(address indexed to, uint256 ethAmount, uint256 ephAmount);
     event OperatorPoolRecipientSet(address indexed recipient);
+    event BuybackZapSet(address indexed buybackZap);
     event GovernanceTransferred(address indexed previous, address indexed next);
 
     error NotGovernance();
     error ZeroAddress();
     error ZeroAmount();
+    error BuybackZapNotSet();
     error SplitMustEqualDenominator(uint256 sum);
     error EthTransferFailed();
     error NothingToWithdraw();
@@ -111,40 +131,68 @@ contract EphFeeRouter is ReentrancyGuard {
         emit OperatorPoolRecipientSet(recipient);
     }
 
+    function setBuybackZap(address buybackZap_) external onlyGovernance {
+        if (buybackZap_ == address(0)) revert ZeroAddress();
+        buybackZap = IEphV4BuybackZap(buybackZap_);
+        emit BuybackZapSet(buybackZap_);
+    }
+
     function transferGovernance(address next) external onlyGovernance {
         if (next == address(0)) revert ZeroAddress();
         emit GovernanceTransferred(governance, next);
         governance = next;
     }
 
-    /// @notice Routes native ETH protocol fees with the default split.
+    /// @notice Routes native ETH protocol fees with the configured split.
     function routeEthFees(FeeSource source) external payable nonReentrant {
         _routeEth(source);
     }
 
+    /// @notice Path B: Converts native ETH protocol fees (from relayer / x402 AI agents) into $EPH
+    ///         through the live Uniswap v4 $EPH hook pool with slippage protection, then distributes
+    ///         the acquired $EPH across operators, stakers and insurance reserve with 0% burn.
+    function routeEthFeesWithBuyback(FeeSource source, uint256 minEphOut, uint256 deadline)
+        external
+        payable
+        nonReentrant
+        returns (uint256 ephBought)
+    {
+        if (msg.value == 0) revert ZeroAmount();
+        IEphV4BuybackZap zap = buybackZap;
+        if (address(zap) == address(0)) revert BuybackZapNotSet();
+
+        uint256 ethSpent;
+        (ephBought, ethSpent) = zap.swapEthForEph{value: msg.value}(minEphOut, deadline, address(this));
+        if (ephBought < minEphOut) revert ZeroAmount();
+
+        uint256 ethRefund = msg.value - ethSpent;
+
+        totalEthBoughtBack += ethSpent;
+        totalEphBoughtBack += ephBought;
+
+        (uint256 opShare, uint256 stakerShare, uint256 insShare) = _distributeEph(msg.sender, source, ephBought);
+        emit EthFeesBoughtBackAndRouted(msg.sender, source, ethSpent, ephBought, opShare, stakerShare, insShare);
+
+        if (ethRefund != 0) {
+            (bool ok,) = msg.sender.call{value: ethRefund}("");
+            if (!ok) revert EthTransferFailed();
+        }
+    }
+
     /// @notice Plain ETH transfers are routed as stealth sweep fees.
+    ///         ETH refunds from the configured buybackZap are accepted without re-routing.
     receive() external payable {
+        if (msg.sender == address(buybackZap) && msg.sender != address(0)) {
+            return;
+        }
         _routeEth(FeeSource.STEALTH_SWEEP);
     }
 
-    /// @notice Pulls `amount` $EPH protocol fees from the caller and splits them 40/50/10.
+    /// @notice Pulls `amount` $EPH protocol fees from the caller and splits them with 0% burn.
     function routeEphFees(uint256 amount, FeeSource source) external nonReentrant {
         if (amount == 0) revert ZeroAmount();
         ephToken.pullExact(msg.sender, amount);
-        (uint256 opShare, uint256 stakerShare, uint256 insShare) = splitOf(amount);
-
-        operatorPoolEph += opShare;
-        totalEphRouted += amount;
-
-        if (stakerShare != 0) {
-            ephToken.safeApprove(address(stakingVault), stakerShare);
-            stakingVault.notifyEphReward(stakerShare);
-        }
-        if (insShare != 0) {
-            ephToken.safeApprove(address(insuranceVault), insShare);
-            insuranceVault.depositFeeReserve(insShare);
-        }
-        emit FeesRouted(msg.sender, source, false, amount, opShare, stakerShare, insShare);
+        _distributeEph(msg.sender, source, amount);
     }
 
     /// @notice Sends the accumulated operator pool to the configured recipient.
@@ -168,6 +216,26 @@ contract EphFeeRouter is ReentrancyGuard {
         opShare = (amount * operatorBps) / BPS_DENOMINATOR;
         stakerShare = (amount * stakerBps) / BPS_DENOMINATOR;
         insShare = amount - opShare - stakerShare;
+    }
+
+    function _distributeEph(address payer, FeeSource source, uint256 amount)
+        internal
+        returns (uint256 opShare, uint256 stakerShare, uint256 insShare)
+    {
+        (opShare, stakerShare, insShare) = splitOf(amount);
+
+        operatorPoolEph += opShare;
+        totalEphRouted += amount;
+
+        if (stakerShare != 0) {
+            ephToken.safeApprove(address(stakingVault), stakerShare);
+            stakingVault.notifyEphReward(stakerShare);
+        }
+        if (insShare != 0) {
+            ephToken.safeApprove(address(insuranceVault), insShare);
+            insuranceVault.depositFeeReserve(insShare);
+        }
+        emit FeesRouted(payer, source, false, amount, opShare, stakerShare, insShare);
     }
 
     function _routeEth(FeeSource source) internal {

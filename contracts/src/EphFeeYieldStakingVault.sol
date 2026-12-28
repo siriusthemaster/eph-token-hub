@@ -109,15 +109,35 @@ contract EphFeeYieldStakingVault is ReentrancyGuard {
     // ----------------------------------------------------------------- stake
 
     function stake(uint256 amount, LockTier tier) external nonReentrant returns (uint256 positionId) {
+        return _stake(msg.sender, msg.sender, amount, tier);
+    }
+
+    /// @notice Stakes `amount` $EPH pulled from msg.sender on behalf of `beneficiary`
+    ///         (used by EphV4HookZap for atomic ETH -> $EPH -> Stake).
+    function stakeFor(address beneficiary, uint256 amount, LockTier tier)
+        external
+        nonReentrant
+        returns (uint256 positionId)
+    {
+        if (beneficiary == address(0)) revert ZeroAddress();
+        return _stake(msg.sender, beneficiary, amount, tier);
+    }
+
+    function _stake(address payer, address beneficiary, uint256 amount, LockTier tier)
+        internal
+        returns (uint256 positionId)
+    {
         if (amount == 0) revert ZeroAmount();
-        _accrue(msg.sender);
-        ephToken.pullExact(msg.sender, amount);
+        if (amount > type(uint128).max) revert AmountTooLarge();
+        _accrue(beneficiary);
+        ephToken.pullExact(payer, amount);
 
         uint256 weight = (amount * tierWeightBps(tier)) / 10_000;
+        if (weight > type(uint128).max) revert AmountTooLarge();
         uint64 unlock = uint64(block.timestamp) + tierDuration(tier);
 
-        positionId = _positions[msg.sender].length;
-        _positions[msg.sender].push(
+        positionId = _positions[beneficiary].length;
+        _positions[beneficiary].push(
             Position({
                 amount: uint128(amount),
                 weight: uint128(weight),
@@ -128,13 +148,12 @@ contract EphFeeYieldStakingVault is ReentrancyGuard {
             })
         );
 
-        if (amount > type(uint128).max) revert AmountTooLarge();
-        totalStakedOf[msg.sender] += amount;
+        totalStakedOf[beneficiary] += amount;
         totalStaked += amount;
-        weightOf[msg.sender] += weight;
+        weightOf[beneficiary] += weight;
         totalWeight += weight;
         _releaseUndistributed();
-        emit Staked(msg.sender, positionId, amount, tier, weight, unlock);
+        emit Staked(beneficiary, positionId, amount, tier, weight, unlock);
     }
 
     function unstake(uint256 positionId) external nonReentrant returns (uint256 amount) {

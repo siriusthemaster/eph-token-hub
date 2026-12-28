@@ -110,14 +110,25 @@ contract EphOperatorBondRegistry is ReentrancyGuard {
     // ------------------------------------------------------------------ bond
 
     function bond(OperatorRole role, uint256 amount) external nonReentrant {
+        _bond(msg.sender, msg.sender, role, amount);
+    }
+
+    /// @notice Bonds `amount` $EPH pulled from msg.sender on behalf of `operator`
+    ///         (used by EphV4HookZap for atomic ETH -> $EPH -> Bond).
+    function bondFor(address operator, OperatorRole role, uint256 amount) external nonReentrant {
+        if (operator == address(0)) revert ZeroAddress();
+        _bond(msg.sender, operator, role, amount);
+    }
+
+    function _bond(address payer, address operator, OperatorRole role, uint256 amount) internal {
         if (amount == 0) revert ZeroAmount();
         uint8 r = uint8(role);
-        if (unbondingOf[msg.sender][r] != 0) revert UnbondPending();
-        ephToken.pullExact(msg.sender, amount);
-        activeBondOf[msg.sender][r] += amount;
-        totalBondedOf[msg.sender] += amount;
+        if (unbondingOf[operator][r] != 0) revert UnbondPending();
+        ephToken.pullExact(payer, amount);
+        activeBondOf[operator][r] += amount;
+        totalBondedOf[operator] += amount;
         totalBonded += amount;
-        emit Bonded(msg.sender, role, amount, activeBondOf[msg.sender][r]);
+        emit Bonded(operator, role, amount, activeBondOf[operator][r]);
     }
 
     /// @notice Starts unbonding `amount` from the active bond of `role`. One pending unbond per role.

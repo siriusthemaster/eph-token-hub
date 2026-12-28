@@ -17,7 +17,7 @@ to the insurance reserve.
 
 ## Index
 
-### Core contracts (5)
+### Core contracts (6)
 
 | Contract | Pillar | Path |
 | --- | --- | --- |
@@ -25,7 +25,8 @@ to the insurance reserve.
 | `EphFeeYieldStakingVault` | 2 | `contracts/src/EphFeeYieldStakingVault.sol` |
 | `EphHolderQuotaOracle` | 3 | `contracts/src/EphHolderQuotaOracle.sol` |
 | `EphInsuranceReserveVault` | 4 | `contracts/src/EphInsuranceReserveVault.sol` |
-| `EphFeeRouter` | 40/50/10 split | `contracts/src/EphFeeRouter.sol` |
+| `EphFeeRouter` | Split + Buyback | `contracts/src/EphFeeRouter.sol` |
+| `EphV4HookZap` | Uniswap v4 Hook Zap | `contracts/src/EphV4HookZap.sol` |
 
 ### Protocol operator-bond modules (8)
 
@@ -104,6 +105,22 @@ Adopted UX rules:
 - Confirmed activity is saved in localStorage. Failed actions never add a history row.
 - Content Security Policy allows no network connections (`connect-src 'none'`). The only external URLs are the paired Etherscan and Sourcify links for $EPH.
 
+## Uniswap v4 Hook Zap & Buyback-and-Stake
+
+`EphV4HookZap` routes every ETH zap and protocol fee buyback directly through the live Ethereum mainnet Uniswap v4 `$EPH` hook pool (preserving the 2% Uniswap v4 hook fee flywheel with **0% burn**):
+
+- **PoolManager:** `0x000000000004444c5dc75cB358380D2e3dE08A90`
+- **PoolId:** `0x5a481d3f91304b0e5b1813983178e65806cbf54832eeba60f13c1d28f019d243`
+- **PoolKey:** `currency0 = address(0)` (ETH), `currency1 = 0xc1A5D2A623C44408553Fe720570530e1710b9F46` ($EPH), `fee = 0` (hook-managed 2% fee), `tickSpacing = 60`, `hooks = 0xb7424b2d72ad941763B198D13A3eB07FC0E768cc`
+- **Path A (`zapEthAndStake` / `zapEthAndBond`):** Accepts native ETH, swaps ETH -> $EPH via `PoolManager.unlock` -> `swap` -> `settle` -> `take` with `minEphOut` slippage guard, `deadline` and `ReentrancyGuard`, then atomically stakes via `stakeFor` or bonds via `bondFor` for `msg.sender`.
+- **Path B (`EphFeeRouter.routeEthFeesWithBuyback`):** Converts ETH protocol fees (stealth sweeps, private-x402 AI agents, PIR queries, innocence proofs) into $EPH via the exact same live Uniswap v4 hook pool with `minEphOut` slippage guard, then distributes 100% of acquired $EPH across operators, stakers and insurance reserve with 0% burn.
+
+Run the live Ethereum mainnet-fork verification:
+
+```bash
+forge test --match-contract EphV4HookZapMainnetForkTest --fork-url "https://eth-mainnet.g.alchemy.com/v2/$ALCHEMY_API_KEY" -vv
+```
+
 ## Verification
 
 - `forge test`: unit, fuzz (512 runs) and stateful invariant tests (64 runs, depth 32).
@@ -119,7 +136,8 @@ Adopted UX rules:
 
 ## What proofs and tests do not cover
 
-- Tests run against MockEPH on a local EVM. They do not prove behaviour if the deployed $EPH token differs from a standard ERC-20, for example a token with transfer fees or callbacks.
+- Unit, fuzz and stateful invariant tests run against `MockEPH` and `MockPoolManagerV4` on a local EVM. Mainnet-fork tests (`EphV4HookZapMainnetForkTest`) execute against the live Ethereum mainnet `$EPH` token and Uniswap v4 `PoolManager` at the forked block, which does not guarantee future liquidity depth, price impact, or hook upgrades.
+- Callers must supply a realistic off-chain-quoted `minEphOut` and tight `deadline` to `zapEthAndStake`, `zapEthAndBond`, and `routeEthFeesWithBuyback`; setting `minEphOut = 1` in production exposes swaps to MEV sandwiching.
 - Tests do not cover compromise of governance, guardian or slasher keys, nor the quality of off-chain evidence behind a slash.
 - The oracle counts only staked and bonded $EPH, not $EPH held loosely in a wallet.
 - Yield depends on real protocol fee inflow. No yield level is guaranteed.
