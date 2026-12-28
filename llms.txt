@@ -1,0 +1,40 @@
+# $EPH Token Hub (zero burn economic layer)
+
+Author: Sirius (@siriusthemaster)
+
+> Local Foundry contracts plus a single-file offline Token Hub for $EPH. Supply policy: 0% Burn / 100% Real Yield & Collateral.
+
+## Quickstart
+
+1. forge build && forge test
+2. slither . --fail-high
+3. ./scripts/run-local-anvil-demo.sh
+4. open app/bundle/eph-token-hub.html
+
+## Contracts
+
+- contracts/src/EphOperatorBondRegistry.sol: slashable bonds for 5 operator roles, 7 day unbonding, 100% of slashed $EPH to insurance.
+- contracts/src/EphFeeYieldStakingVault.sol: FLEXIBLE 1.0x, LOCK_90D 1.5x, LOCK_365D 2.0x; ETH and $EPH reward accumulators.
+- contracts/src/EphHolderQuotaOracle.sol: tiers at 0 / 2,000 / 10,000 / 100,000 $EPH; discounts 0 / 25 / 60 / 100%.
+- contracts/src/EphInsuranceReserveVault.sol: slashed bonds and fee reserve; timelocked, capped claims.
+- contracts/src/EphFeeRouter.sol: 40% operators, 50% stakers, 10% insurance.
+
+## App
+
+- app/src/model.ts: tier, quota, disabled reason, status line and history logic.
+- app/src/sim.ts: in-browser simulation.
+- app/src/main.ts: UI.
+- app/bundle/eph-token-hub.html: built single-file bundle.
+
+## $EPH
+
+- Mainnet: 0xc1A5D2A623C44408553Fe720570530e1710b9F46
+- Etherscan: https://etherscan.io/token/0xc1A5D2A623C44408553Fe720570530e1710b9F46
+- Sourcify: https://repo.sourcify.dev/contracts/full_match/1/0xc1A5D2A623C44408553Fe720570530e1710b9F46/
+
+## What proofs and tests do not cover
+
+- Behaviour of a non-standard $EPH token (fees on transfer, callbacks).
+- Governance, guardian or slasher key compromise.
+- Real fee inflow levels and resulting yield.
+- Third party review: none is claimed.
