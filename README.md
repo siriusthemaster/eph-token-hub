@@ -3,12 +3,46 @@
 Author: Sirius (@siriusthemaster)
 
 A local, unified implementation of the zero burn $EPH economic layer and a simple
-single-file Token Hub UX for managing $EPH. Everything here stays local: no git
-remote, no push, no deployment, no npm publish.
+single-file Token Hub UX for managing $EPH. Nothing here is deployed; the
+contracts are a pre-mainnet preview and have had no third party review.
 
 Supply policy: **0% Burn / 100% Real Yield & Collateral**. No contract in this
 repository can reduce the $EPH total supply. Slashed operator bonds move in full
 to the insurance reserve.
+
+## Live app
+
+- EPH Network (staking, operator bonds, USD / $EPH calculator, live mainnet tier check): https://eph.money/network
+- Direct shortcut: https://eph.money/stake
+
+## Index
+
+### Core contracts (5)
+
+| Contract | Pillar | Path |
+| --- | --- | --- |
+| `EphOperatorBondRegistry` | 1 | `contracts/src/EphOperatorBondRegistry.sol` |
+| `EphFeeYieldStakingVault` | 2 | `contracts/src/EphFeeYieldStakingVault.sol` |
+| `EphHolderQuotaOracle` | 3 | `contracts/src/EphHolderQuotaOracle.sol` |
+| `EphInsuranceReserveVault` | 4 | `contracts/src/EphInsuranceReserveVault.sol` |
+| `EphFeeRouter` | 40/50/10 split | `contracts/src/EphFeeRouter.sol` |
+
+### Protocol operator-bond modules (8)
+
+Each folder under `modules/` is the separate $EPH economic layer of one protocol
+reference. Every module keeps its own Foundry project; install forge-std into its
+`lib/` (or the `contracts/lib/` next to its `foundry.toml`) before running `forge test`.
+
+| Module | Main contract | Role |
+| --- | --- | --- |
+| [`modules/stark-innocence-verifier`](modules/stark-innocence-verifier/README.md) | `EphProverBondMarket` | Slashable $EPH collateral for innocence-proof provers |
+| [`modules/eip8571-pq-stealth-keystore`](modules/eip8571-pq-stealth-keystore/README.md) | `EphKeystoreSyncRelayerBond` | Bonded relayers mirroring keystore stealth epoch records L1 to L2 |
+| [`modules/hegota-8141-stealth-paymaster`](modules/hegota-8141-stealth-paymaster/README.md) | `Eph8141PaymasterBond` | Slashable $EPH bonds for EIP-8141 stealth paymasters and inclusion sponsors |
+| [`modules/xmss-stateless-stealth-signer`](modules/xmss-stateless-stealth-signer/README.md) | `EphXmssWitnessBond` | Slashable bonds for XMSS leaf-index witnesses |
+| [`modules/kohaku-private-agent-stack`](modules/kohaku-private-agent-stack/README.md) | `EphPrivacySettlementHub` | Economic settlement for the private AI agent payment stack |
+| [`modules/leanpcs-stealth`](modules/leanpcs-stealth/README.md) | `EphLeanPcsAggregatorBond` | Bonds for leanPCS proof aggregators and gas-note batchers |
+| [`modules/private-agent-mandates`](modules/private-agent-mandates/README.md) | `EphMandateGuardBond` | Bonds for policy provers and relayers of private agent mandates |
+| [`modules/pq-escape`](modules/pq-escape/README.md) | `EphEscapeWatchtowerBond` | Pre-bonded watchtowers for emergency escape commit and reveal |
 
 ## Quickstart (4 steps)
 
