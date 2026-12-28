@@ -5,8 +5,7 @@ import {IERC20} from "../interfaces/IERC20.sol";
 
 /// @title SafeTransferLib
 /// @notice SafeERC20-style helpers that accept tokens returning no value and reject
-///         failed transfers. Balance-delta checks reject fee-on-transfer behaviour so
-///         internal accounting always equals tokens actually held.
+///         failed transfers. Assumes standard ERC-20 tokens without transfer fees (such as mainnet $EPH).
 library SafeTransferLib {
     error TransferFailed();
     error TransferFromFailed();
@@ -30,8 +29,8 @@ library SafeTransferLib {
         if (!ok || (data.length != 0 && !abi.decode(data, (bool)))) revert ApproveFailed();
     }
 
-    /// @notice Pulls amount tokens from \`from\`. Reverts on a failed transfer.
-    ///         Assumes a standard ERC-20 without transfer fees, which $EPH is.
+    /// @notice Pulls `amount` tokens from `from` via safeTransferFrom.
+    ///         Assumes a standard ERC-20 without transfer fees, which mainnet $EPH is.
     function pullExact(IERC20 token, address from, uint256 amount) internal {
         safeTransferFrom(token, from, address(this), amount);
     }

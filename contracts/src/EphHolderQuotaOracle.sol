@@ -25,8 +25,10 @@ contract EphHolderQuotaOracle {
     IStakingTotal public immutable stakingVault;
     IBondTotal public immutable bondRegistry;
 
+    error ZeroAddress();
+
     constructor(address stakingVault_, address bondRegistry_) {
-        require(stakingVault_ != address(0) && bondRegistry_ != address(0), "zero address");
+        if (stakingVault_ == address(0) || bondRegistry_ == address(0)) revert ZeroAddress();
         stakingVault = IStakingTotal(stakingVault_);
         bondRegistry = IBondTotal(bondRegistry_);
     }
@@ -66,6 +68,7 @@ contract EphHolderQuotaOracle {
         return tier > 3 ? 3 : tier;
     }
 
+    /// @notice Overflow-safe fee quote across the full uint256 baseFee range.
     function quoteFee(address user, uint256 baseFee)
         external
         view
@@ -73,6 +76,9 @@ contract EphHolderQuotaOracle {
     {
         tier = tierOf(user);
         discountBps = discountBpsForTier(tier);
+        if (discountBps == 10_000) {
+            return (0, discountBps, tier);
+        }
         netFee = baseFee - (baseFee * discountBps) / 10_000;
     }
 

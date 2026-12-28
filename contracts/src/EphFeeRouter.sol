@@ -89,10 +89,14 @@ contract EphFeeRouter is ReentrancyGuard {
     error NotGovernance();
     error ZeroAddress();
     error ZeroAmount();
+    error ZeroMinOut();
     error BuybackZapNotSet();
     error SplitMustEqualDenominator(uint256 sum);
     error EthTransferFailed();
     error NothingToWithdraw();
+    error ExcessiveEthSpent(uint256 spent, uint256 sent);
+    error UnexpectedBuybackAmount(uint256 received, uint256 reported);
+    error SlippageExceeded(uint256 actualOut, uint256 minOut);
 
     modifier onlyGovernance() {
         if (msg.sender != governance) revert NotGovernance();
@@ -158,12 +162,15 @@ contract EphFeeRouter is ReentrancyGuard {
         returns (uint256 ephBought)
     {
         if (msg.value == 0) revert ZeroAmount();
+        if (minEphOut == 0) revert ZeroMinOut();
         IEphV4BuybackZap zap = buybackZap;
         if (address(zap) == address(0)) revert BuybackZapNotSet();
 
         uint256 ethSpent;
         (ephBought, ethSpent) = zap.swapEthForEph{value: msg.value}(minEphOut, deadline, address(this));
-        if (ephBought < minEphOut) revert ZeroAmount();
+
+        if (ethSpent > msg.value) revert ExcessiveEthSpent(ethSpent, msg.value);
+        if (ephBought < minEphOut) revert SlippageExceeded(ephBought, minEphOut);
 
         uint256 ethRefund = msg.value - ethSpent;
 
@@ -179,13 +186,13 @@ contract EphFeeRouter is ReentrancyGuard {
         }
     }
 
-    /// @notice Plain ETH transfers are routed as stealth sweep fees.
+    /// @notice Plain ETH transfers are routed as stealth sweep fees (reentrancy-guarded).
     ///         ETH refunds from the configured buybackZap are accepted without re-routing.
     receive() external payable {
         if (msg.sender == address(buybackZap) && msg.sender != address(0)) {
             return;
         }
-        _routeEth(FeeSource.STEALTH_SWEEP);
+        _routeEthNonReentrant(FeeSource.STEALTH_SWEEP);
     }
 
     /// @notice Pulls `amount` $EPH protocol fees from the caller and splits them with 0% burn.
@@ -227,15 +234,22 @@ contract EphFeeRouter is ReentrancyGuard {
         operatorPoolEph += opShare;
         totalEphRouted += amount;
 
+        emit FeesRouted(payer, source, false, amount, opShare, stakerShare, insShare);
+
         if (stakerShare != 0) {
             ephToken.safeApprove(address(stakingVault), stakerShare);
             stakingVault.notifyEphReward(stakerShare);
+            ephToken.safeApprove(address(stakingVault), 0);
         }
         if (insShare != 0) {
             ephToken.safeApprove(address(insuranceVault), insShare);
             insuranceVault.depositFeeReserve(insShare);
+            ephToken.safeApprove(address(insuranceVault), 0);
         }
-        emit FeesRouted(payer, source, false, amount, opShare, stakerShare, insShare);
+    }
+
+    function _routeEthNonReentrant(FeeSource source) internal nonReentrant {
+        _routeEth(source);
     }
 
     function _routeEth(FeeSource source) internal {
@@ -245,11 +259,12 @@ contract EphFeeRouter is ReentrancyGuard {
         operatorPoolEth += opShare;
         totalEthRouted += amount;
 
+        emit FeesRouted(msg.sender, source, true, amount, opShare, stakerShare, insShare);
+
         if (stakerShare != 0) stakingVault.notifyEthReward{value: stakerShare}();
         if (insShare != 0) {
             (bool ok,) = insuranceVaultAddress.call{value: insShare}("");
             if (!ok) revert EthTransferFailed();
         }
-        emit FeesRouted(msg.sender, source, true, amount, opShare, stakerShare, insShare);
     }
 }

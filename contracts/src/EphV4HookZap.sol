@@ -16,6 +16,8 @@ import {EphOperatorBondRegistry} from "./EphOperatorBondRegistry.sol";
 ///           - Path A2: swaps ETH -> $EPH and bonds into EphOperatorBondRegistry on behalf of msg.sender
 ///           - Path B:  swaps protocol ETH fees -> $EPH for EphFeeRouter buyback-and-stake distribution
 /// @dev Strictly zero supply reduction: no burn function and no dead-address transfers.
+///      Enforces callback-in-progress state (_unlockPending), exact $EPH take delta verification,
+///      int128.min-safe delta decoding, and zero residual ETH/$EPH balances.
 contract EphV4HookZap is IUnlockCallbackV4, ReentrancyGuard {
     using SafeTransferLib for IERC20;
 
@@ -38,6 +40,7 @@ contract EphV4HookZap is IUnlockCallbackV4, ReentrancyGuard {
     address public immutable hooks;
     bytes32 public immutable poolId;
 
+    uint256 private _unlockPending = 1; // 1 = idle, 2 = awaiting single unlockCallback
     uint256 public totalEthZapped;
     uint256 public totalEphAcquired;
 
@@ -64,6 +67,7 @@ contract EphV4HookZap is IUnlockCallbackV4, ReentrancyGuard {
     error InvalidPoolKey();
     error DeadlineExpired(uint256 deadline, uint256 currentTimestamp);
     error NotPoolManager();
+    error UnlockNotInProgress();
     error AmountTooLarge();
     error UnexpectedSwapDelta(int128 amount0, int128 amount1);
     error ExcessiveEthOwed(uint256 ethOwed, uint256 ethIn);
@@ -183,8 +187,11 @@ contract EphV4HookZap is IUnlockCallbackV4, ReentrancyGuard {
     /// @inheritdoc IUnlockCallbackV4
     function unlockCallback(bytes calldata data) external override returns (bytes memory) {
         if (msg.sender != address(poolManager)) revert NotPoolManager();
+        if (_unlockPending != 2) revert UnlockNotInProgress();
+        _unlockPending = 1;
+
         (uint256 ethIn, uint256 minEphOut) = abi.decode(data, (uint256, uint256));
-        if (ethIn > uint256(type(int256).max)) revert AmountTooLarge();
+        if (ethIn > uint256(uint128(type(int128).max))) revert AmountTooLarge();
 
         int256 delta = poolManager.swap(
             poolKey(),
@@ -200,7 +207,8 @@ contract EphV4HookZap is IUnlockCallbackV4, ReentrancyGuard {
         int128 amount1 = int128(delta);
         if (amount0 >= 0 || amount1 <= 0) revert UnexpectedSwapDelta(amount0, amount1);
 
-        uint256 ethOwed = uint256(uint128(-amount0));
+        // Safe negation via int256 so even type(int128).min cannot overflow.
+        uint256 ethOwed = uint256(-int256(amount0));
         uint256 ephExpected = uint256(uint128(amount1));
         if (ethOwed > ethIn) revert ExcessiveEthOwed(ethOwed, ethIn);
         if (ephExpected < minEphOut) revert InsufficientOutput(ephExpected, minEphOut);
@@ -227,7 +235,9 @@ contract EphV4HookZap is IUnlockCallbackV4, ReentrancyGuard {
         internal
         returns (uint256 ephOut, uint256 ethSpent)
     {
+        _unlockPending = 2;
         bytes memory res = poolManager.unlock(abi.encode(ethIn, minEphOut));
+        if (_unlockPending != 1) revert UnlockNotInProgress();
         (ephOut, ethSpent) = abi.decode(res, (uint256, uint256));
     }
 

@@ -12,6 +12,9 @@ import {ReentrancyGuard} from "./utils/ReentrancyGuard.sol";
 ///      Lock tiers: FLEXIBLE (0 days, 1.0x), LOCK_90D (90 days, 1.5x), LOCK_365D (365 days, 2.0x).
 ///      Principal is always returned in full on unstake after the lock expires; rewards are
 ///      paid from separately notified balances, so principal is never used as yield.
+///      Undistributed rewards only release once totalWeight >= MIN_UNDISTRIBUTED_RELEASE_WEIGHT,
+///      preventing 1-wei first-depositor accumulator inflation and flash-capture attacks.
+///      Division remainders are retained in undistributedEth / undistributedEph so zero wei is lost.
 contract EphFeeYieldStakingVault is ReentrancyGuard {
     using SafeTransferLib for IERC20;
 
@@ -22,6 +25,7 @@ contract EphFeeYieldStakingVault is ReentrancyGuard {
     }
 
     uint256 private constant ACC_PRECISION = 1e27;
+    uint256 public constant MIN_UNDISTRIBUTED_RELEASE_WEIGHT = 1 ether;
     uint256 public constant WEIGHT_FLEXIBLE_BPS = 10_000;
     uint256 public constant WEIGHT_LOCK_90D_BPS = 15_000;
     uint256 public constant WEIGHT_LOCK_365D_BPS = 20_000;
@@ -77,7 +81,6 @@ contract EphFeeYieldStakingVault is ReentrancyGuard {
     error AlreadySet();
     error PositionNotFound();
     error PositionClosed();
-    error NotPositionOwner();
     error LockNotExpired(uint64 unlockTime);
     error EthTransferFailed();
     error AmountTooLarge();
@@ -130,7 +133,6 @@ contract EphFeeYieldStakingVault is ReentrancyGuard {
         if (amount == 0) revert ZeroAmount();
         if (amount > type(uint128).max) revert AmountTooLarge();
         _accrue(beneficiary);
-        ephToken.pullExact(payer, amount);
 
         uint256 weight = (amount * tierWeightBps(tier)) / 10_000;
         if (weight > type(uint128).max) revert AmountTooLarge();
@@ -153,6 +155,8 @@ contract EphFeeYieldStakingVault is ReentrancyGuard {
         weightOf[beneficiary] += weight;
         totalWeight += weight;
         _releaseUndistributed();
+
+        ephToken.pullExact(payer, amount);
         emit Staked(beneficiary, positionId, amount, tier, weight, unlock);
     }
 
@@ -205,13 +209,7 @@ contract EphFeeYieldStakingVault is ReentrancyGuard {
         if (msg.value == 0) revert ZeroAmount();
         uint256 amount = msg.value + undistributedEth;
         totalEthRewardsNotified += msg.value;
-        if (totalWeight == 0) {
-            undistributedEth = amount;
-        } else {
-            undistributedEth = 0;
-            accEthPerWeight += (amount * ACC_PRECISION) / totalWeight;
-            reservedEthRewards += amount;
-        }
+        _distributeEth(amount);
         emit EthRewardNotified(msg.sender, msg.value);
     }
 
@@ -219,16 +217,10 @@ contract EphFeeYieldStakingVault is ReentrancyGuard {
     function notifyEphReward(uint256 amount) external nonReentrant {
         if (msg.sender != feeRouter && msg.sender != governance) revert NotRewardNotifier();
         if (amount == 0) revert ZeroAmount();
-        ephToken.pullExact(msg.sender, amount);
         uint256 total = amount + undistributedEph;
         totalEphRewardsNotified += amount;
-        if (totalWeight == 0) {
-            undistributedEph = total;
-        } else {
-            undistributedEph = 0;
-            accEphPerWeight += (total * ACC_PRECISION) / totalWeight;
-            reservedEphRewards += total;
-        }
+        _distributeEph(total);
+        ephToken.pullExact(msg.sender, amount);
         emit EphRewardNotified(msg.sender, amount);
     }
 
@@ -268,21 +260,47 @@ contract EphFeeYieldStakingVault is ReentrancyGuard {
 
     // -------------------------------------------------------------- internal
 
-    /// @dev Distributes rewards that arrived while no stake existed to the current stakers.
+    /// @dev Distributes rewards that arrived while stake weight was below MIN_UNDISTRIBUTED_RELEASE_WEIGHT.
     function _releaseUndistributed() internal {
-        if (totalWeight == 0) return;
+        if (totalWeight < MIN_UNDISTRIBUTED_RELEASE_WEIGHT) return;
         uint256 ethAmount = undistributedEth;
         if (ethAmount != 0) {
-            undistributedEth = 0;
-            accEthPerWeight += (ethAmount * ACC_PRECISION) / totalWeight;
-            reservedEthRewards += ethAmount;
+            _distributeEth(ethAmount);
         }
         uint256 ephAmount = undistributedEph;
         if (ephAmount != 0) {
-            undistributedEph = 0;
-            accEphPerWeight += (ephAmount * ACC_PRECISION) / totalWeight;
-            reservedEphRewards += ephAmount;
+            _distributeEph(ephAmount);
         }
+    }
+
+    function _distributeEth(uint256 amount) internal {
+        if (totalWeight < MIN_UNDISTRIBUTED_RELEASE_WEIGHT) {
+            undistributedEth = amount;
+            return;
+        }
+        uint256 delta = (amount * ACC_PRECISION) / totalWeight;
+        if (delta == 0) {
+            undistributedEth = amount;
+            return;
+        }
+        undistributedEth = 0;
+        accEthPerWeight += delta;
+        reservedEthRewards += amount;
+    }
+
+    function _distributeEph(uint256 amount) internal {
+        if (totalWeight < MIN_UNDISTRIBUTED_RELEASE_WEIGHT) {
+            undistributedEph = amount;
+            return;
+        }
+        uint256 delta = (amount * ACC_PRECISION) / totalWeight;
+        if (delta == 0) {
+            undistributedEph = amount;
+            return;
+        }
+        undistributedEph = 0;
+        accEphPerWeight += delta;
+        reservedEphRewards += amount;
     }
 
     function _accrue(address user) internal {

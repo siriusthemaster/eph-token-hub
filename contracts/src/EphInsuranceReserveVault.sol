@@ -135,6 +135,7 @@ contract EphInsuranceReserveVault is ReentrancyGuard {
 
     /// @notice Accepts native ETH fee reserve (from the fee router or direct top-ups).
     receive() external payable {
+        if (msg.value == 0) revert ZeroAmount();
         totalEthReserve += msg.value;
         emit EthReserveReceived(msg.sender, msg.value);
     }

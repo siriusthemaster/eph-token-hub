@@ -124,10 +124,10 @@ contract EphOperatorBondRegistry is ReentrancyGuard {
         if (amount == 0) revert ZeroAmount();
         uint8 r = uint8(role);
         if (unbondingOf[operator][r] != 0) revert UnbondPending();
-        ephToken.pullExact(payer, amount);
         activeBondOf[operator][r] += amount;
         totalBondedOf[operator] += amount;
         totalBonded += amount;
+        ephToken.pullExact(payer, amount);
         emit Bonded(operator, role, amount, activeBondOf[operator][r]);
     }
 
@@ -169,6 +169,7 @@ contract EphOperatorBondRegistry is ReentrancyGuard {
         returns (uint256 slashedAmount)
     {
         if (msg.sender != slasher && msg.sender != governance) revert NotSlasher();
+        if (op == address(0)) revert ZeroAddress();
         if (slashBps == 0 || slashBps > BPS_DENOMINATOR) revert InvalidSlashBps();
         uint8 r = uint8(role);
         uint256 active = activeBondOf[op][r];
@@ -182,7 +183,11 @@ contract EphOperatorBondRegistry is ReentrancyGuard {
         uint256 fromActive = slashedAmount > active ? active : slashedAmount;
         uint256 fromPending = slashedAmount - fromActive;
         activeBondOf[op][r] = active - fromActive;
-        unbondingOf[op][r] = pending - fromPending;
+        uint256 newPending = pending - fromPending;
+        unbondingOf[op][r] = newPending;
+        if (newPending == 0 && pending != 0) {
+            unbondAvailableAt[op][r] = 0;
+        }
         totalBondedOf[op] -= slashedAmount;
         totalBonded -= slashedAmount;
         totalSlashed += slashedAmount;
@@ -194,6 +199,7 @@ contract EphOperatorBondRegistry is ReentrancyGuard {
     function _routeSlashed(uint256 amount, bytes32 evidenceHash) internal {
         ephToken.safeApprove(address(insuranceVault), amount);
         insuranceVault.depositSlashed(amount, evidenceHash);
+        ephToken.safeApprove(address(insuranceVault), 0);
     }
 
     // ----------------------------------------------------------------- views

@@ -129,4 +129,11 @@ contract EphV4HookZapInvariantTest is StdInvariant, EphLayerBase {
         assertEq(eph.balanceOf(address(bonds)), bonds.totalBonded());
         assertEq(eph.balanceOf(address(router)), router.operatorPoolEph());
     }
+
+    function invariant_ZeroResidualApprovals() public view {
+        assertEq(eph.allowance(address(zap), address(staking)), 0);
+        assertEq(eph.allowance(address(zap), address(bonds)), 0);
+        assertEq(eph.allowance(address(router), address(staking)), 0);
+        assertEq(eph.allowance(address(router), address(insurance)), 0);
+    }
 }

@@ -226,4 +226,20 @@ contract EphEconomicLayerInvariantTest is StdInvariant, EphLayerBase {
             assertLe(oracle.tierForAmount(score), oracle.tierForAmount(score + 1));
         }
     }
+
+    /// @notice Router and bond registry leave zero residual ERC-20 approvals and clean unbond timestamps.
+    function invariant_ZeroResidualApprovalsAndCleanUnbondTimestamps() public view {
+        assertEq(eph.allowance(address(router), address(staking)), 0);
+        assertEq(eph.allowance(address(router), address(insurance)), 0);
+        assertEq(eph.allowance(address(bonds), address(insurance)), 0);
+
+        address[3] memory actors = [alice, bob, carol];
+        for (uint256 i = 0; i < 3; i++) {
+            for (uint8 r = 0; r < 5; r++) {
+                if (bonds.unbondingOf(actors[i], r) == 0) {
+                    assertEq(bonds.unbondAvailableAt(actors[i], r), 0);
+                }
+            }
+        }
+    }
 }
