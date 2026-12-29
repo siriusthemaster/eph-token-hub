@@ -9,4 +9,4 @@ sh scripts/fuzz-commit-seeded.sh
 slither . --fail-high --exclude-dependencies
 ```
 
-Local only. Not deployed.
+Not deployed.

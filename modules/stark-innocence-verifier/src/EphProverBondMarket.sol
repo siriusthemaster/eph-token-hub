@@ -8,7 +8,9 @@ pragma solidity 0.8.28;
 ///         and 10% to insuranceVault. Slashing moves collateral into insuranceVault and a
 ///         reporter share held as pending withdrawal. Nothing is removed from supply.
 ///
-///         Holders who stake $EPH unlock fee discounts and a priority proving quota.
+///         Holders who stake $EPH unlock fee discounts and a per-period priority proving quota.
+///         Stakers claim their pro-rata share of stakingRewardVault through a reward index
+///         (claimStakingRewards). The insurance vault pays out only through the slasher (payInsurance).
 ///
 ///         Accounting: token balance equals
 ///           totalBonded + totalUnbonding + totalStaked + totalStakeUnbonding
@@ -24,6 +26,8 @@ contract EphProverBondMarket {
     uint256 public constant TIER1 = 2_000 ether;
     uint256 public constant TIER2 = 10_000 ether;
     uint256 public constant TIER3 = 100_000 ether;
+    uint256 public constant QUOTA_PERIOD = 1 days;
+    uint256 public constant ACC = 1e18;
 
     struct Unbond {
         uint256 amount;
@@ -43,7 +47,16 @@ contract EphProverBondMarket {
 
     mapping(address => uint256) public stakeOf;
     mapping(address => Unbond) public stakeUnbondOf;
-    mapping(address => uint256) public priorityQuota;
+    /// @notice Priority quota bookkeeping: period index + 1 of the last use, and uses in that period.
+    mapping(address => uint256) public quotaPeriodOf;
+    mapping(address => uint256) public quotaUsedInPeriod;
+    /// @notice Staker reward index.
+    uint256 public accRewardPerStake;
+    /// @notice Staker yield received while nobody was staked; folded into the index on the next stake.
+    uint256 public undistributedYield;
+    mapping(address => uint256) public rewardDebt;
+    mapping(address => uint256) public accruedStakingRewards;
+    uint256 public totalInsurancePaid;
 
     uint256 public totalBonded;
     uint256 public totalUnbonding;
@@ -63,6 +76,8 @@ contract EphProverBondMarket {
     event FeeSettled(address indexed payer, address indexed prover, uint256 charged, uint256 toProver, uint256 toStakers, uint256 toInsurance);
     event Slashed(address indexed prover, uint256 amount, address indexed reporter);
     event Staked(address indexed holder, uint256 amount, uint256 tier);
+    event StakingRewardClaimed(address indexed holder, uint256 amount);
+    event InsurancePaid(address indexed recipient, uint256 amount);
 
     error NotSlasher();
     error BelowMinBond();
@@ -74,6 +89,7 @@ contract EphProverBondMarket {
     error TransferFailed();
     error ZeroAmount();
     error BadSlash();
+    error ExceedsInsurance();
 
     constructor(address token_, address slasher_, uint256 minBond_, uint256 unbondDelay_, uint256 slashBps_) {
         require(token_ != address(0) && slasher_ != address(0), "zero");
@@ -132,23 +148,40 @@ contract EphProverBondMarket {
         emit UnbondWithdrawn(msg.sender, u.amount);
     }
 
+    /// @notice Priority proofs per QUOTA_PERIOD for a tier.
+    function quotaForTier(uint256 t) public pure returns (uint256) {
+        if (t == 3) return 10;
+        if (t == 2) return 5;
+        if (t == 1) return 2;
+        return 0;
+    }
+
+    /// @notice Zero-fee proofs left in the current QUOTA_PERIOD.
+    function priorityQuota(address holder) public view returns (uint256) {
+        uint256 allowed = quotaForTier(tierOf(holder));
+        uint256 used = quotaPeriodOf[holder] == _quotaPeriod() ? quotaUsedInPeriod[holder] : 0;
+        return allowed > used ? allowed - used : 0;
+    }
+
     function stake(uint256 amount) external {
         if (amount == 0) revert ZeroAmount();
-        _pull(msg.sender, amount);
+        _settleStaker(msg.sender);
         stakeOf[msg.sender] += amount;
         totalStaked += amount;
-        uint256 t = tierOf(msg.sender);
-        if (t == 1) priorityQuota[msg.sender] = 2;
-        if (t == 2) priorityQuota[msg.sender] = 5;
-        if (t == 3) priorityQuota[msg.sender] = 10;
-        emit Staked(msg.sender, amount, t);
+        rewardDebt[msg.sender] = (stakeOf[msg.sender] * accRewardPerStake) / ACC;
+        // Yield that arrived while nobody was staked goes to the stake present now (never stranded).
+        _syncUndistributed();
+        _pull(msg.sender, amount);
+        emit Staked(msg.sender, amount, tierOf(msg.sender));
     }
 
     function startStakeUnbond(uint256 amount) external {
         if (amount == 0) revert ZeroAmount();
         if (stakeUnbondOf[msg.sender].amount != 0) revert UnbondPending();
         if (stakeOf[msg.sender] < amount) revert InsufficientBond();
+        _settleStaker(msg.sender);
         stakeOf[msg.sender] -= amount;
+        rewardDebt[msg.sender] = (stakeOf[msg.sender] * accRewardPerStake) / ACC;
         totalStaked -= amount;
         totalStakeUnbonding += amount;
         stakeUnbondOf[msg.sender] = Unbond(amount, block.timestamp + unbondDelay);
@@ -167,8 +200,8 @@ contract EphProverBondMarket {
     function settleProvingFee(address prover, uint256 fee) external returns (uint256 charged) {
         if (!activeProver[prover] || bondOf[prover] < minBond) revert InactiveProver();
         if (fee == 0) revert ZeroAmount();
-        if (priorityQuota[msg.sender] > 0) {
-            priorityQuota[msg.sender] -= 1;
+        if (priorityQuota(msg.sender) > 0) {
+            _useQuota(msg.sender);
             charged = 0;
         } else {
             charged = fee - (fee * discountBps(msg.sender)) / BPS;
@@ -179,7 +212,7 @@ contract EphProverBondMarket {
         uint256 toStakers = charged - toProver - toInsurance;
         proverClaimable[prover] += toProver;
         totalProverClaimable += toProver;
-        stakingRewardVault += toStakers;
+        _distributeToStakers(toStakers);
         insuranceVault += toInsurance;
         totalFeesSettled += charged;
         emit FeeSettled(msg.sender, prover, charged, toProver, toStakers, toInsurance);
@@ -203,7 +236,8 @@ contract EphProverBondMarket {
         uint256 base = bonded + unbonding;
         if (base == 0) revert InsufficientBond();
         slashed = (base * slashBps) / BPS;
-        if (slashed == 0) slashed = base;
+        // a share that rounds to zero is not escalated to the whole collateral.
+        if (slashed == 0) revert BadSlash();
         uint256 fromBond = slashed > bonded ? bonded : slashed;
         uint256 fromUnbond = slashed - fromBond;
         bondOf[prover] = bonded - fromBond;
@@ -227,6 +261,72 @@ contract EphProverBondMarket {
         pendingWithdrawal[msg.sender] = 0;
         totalPendingWithdrawal -= amount;
         _push(msg.sender, amount);
+    }
+
+    /// @notice Claim the caller's accrued share of stakingRewardVault.
+    function claimStakingRewards() external returns (uint256 amount) {
+        _settleStaker(msg.sender);
+        amount = accruedStakingRewards[msg.sender];
+        if (amount == 0) revert NothingToWithdraw();
+        accruedStakingRewards[msg.sender] = 0;
+        stakingRewardVault -= amount;
+        _push(msg.sender, amount);
+        emit StakingRewardClaimed(msg.sender, amount);
+    }
+
+    function pendingStakingRewards(address holder) external view returns (uint256) {
+        uint256 accumulated = (stakeOf[holder] * accRewardPerStake) / ACC;
+        uint256 debt = rewardDebt[holder];
+        return accruedStakingRewards[holder] + (accumulated > debt ? accumulated - debt : 0);
+    }
+
+    /// @notice Governed insurance outflow, restricted to the slasher. Never burns.
+    function payInsurance(address recipient, uint256 amount) external {
+        if (msg.sender != slasher) revert NotSlasher();
+        if (recipient == address(0) || recipient == address(this)) revert BadSlash();
+        if (amount == 0) revert ZeroAmount();
+        if (amount > insuranceVault) revert ExceedsInsurance();
+        insuranceVault -= amount;
+        totalInsurancePaid += amount;
+        _push(recipient, amount);
+        emit InsurancePaid(recipient, amount);
+    }
+
+    function _quotaPeriod() internal view returns (uint256) {
+        return block.timestamp / QUOTA_PERIOD + 1;
+    }
+
+    function _useQuota(address holder) internal {
+        uint256 p = _quotaPeriod();
+        if (quotaPeriodOf[holder] != p) {
+            quotaPeriodOf[holder] = p;
+            quotaUsedInPeriod[holder] = 0;
+        }
+        quotaUsedInPeriod[holder] += 1;
+    }
+
+    function _distributeToStakers(uint256 amount) internal {
+        if (amount == 0) return;
+        stakingRewardVault += amount;
+        if (totalStaked == 0) {
+            undistributedYield += amount;
+            return;
+        }
+        accRewardPerStake += (amount * ACC) / totalStaked;
+    }
+
+    function _syncUndistributed() internal {
+        if (totalStaked == 0 || undistributedYield == 0) return;
+        uint256 pool = undistributedYield;
+        undistributedYield = 0;
+        accRewardPerStake += (pool * ACC) / totalStaked;
+    }
+
+    function _settleStaker(address holder) internal {
+        uint256 accumulated = (stakeOf[holder] * accRewardPerStake) / ACC;
+        uint256 debt = rewardDebt[holder];
+        if (accumulated > debt) accruedStakingRewards[holder] += accumulated - debt;
+        rewardDebt[holder] = accumulated;
     }
 
     function accounted() public view returns (uint256) {

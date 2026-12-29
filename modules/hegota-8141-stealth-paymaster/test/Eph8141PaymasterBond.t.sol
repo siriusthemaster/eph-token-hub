@@ -230,6 +230,7 @@ contract BondHandler is Test {
 
     function slashOnce(bytes32 id) external {
         if (id == bytes32(0)) return;
+        vm.prank(bond.SLASHER()); // only the slasher may slash
         try bond.slash(sponsor, id, true) {} catch {}
     }
 }

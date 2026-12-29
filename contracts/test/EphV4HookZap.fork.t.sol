@@ -167,6 +167,9 @@ contract EphV4HookZapMainnetForkTest is Test {
 
         assertEq(router.operatorPoolEph(), expectedOp);
         assertEq(IERC20(LIVE_EPH).balanceOf(address(insurance)), expectedIns);
+        (, uint256 earnedImmediate) = staking.earned(alice);
+        assertEq(earnedImmediate, 0);
+        vm.warp(block.timestamp + staking.REWARD_DURATION());
         (, uint256 aliceEphEarned) = staking.earned(alice);
         assertApproxEqAbs(aliceEphEarned, expectedStaker, 1e12);
         assertEq(IERC20(LIVE_EPH).totalSupply(), supplyBefore);

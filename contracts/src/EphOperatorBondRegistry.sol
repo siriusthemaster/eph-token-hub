@@ -34,6 +34,7 @@ contract EphOperatorBondRegistry is ReentrancyGuard {
     IERC20 public immutable ephToken;
     IInsuranceDepositSlashed public immutable insuranceVault;
     address public governance;
+    address public pendingGovernance;
     address public slasher;
 
     mapping(uint8 => uint256) public minBondOf;
@@ -41,6 +42,8 @@ contract EphOperatorBondRegistry is ReentrancyGuard {
     mapping(address => mapping(uint8 => uint256)) public unbondingOf;
     mapping(address => mapping(uint8 => uint64)) public unbondAvailableAt;
     mapping(address => uint256) public totalBondedOf;
+    /// @notice Active (not unbonding) bond across all roles; used for the holder tier.
+    mapping(address => uint256) public activeBondedOf;
 
     uint256 public totalBonded;
     uint256 public totalSlashed;
@@ -57,6 +60,7 @@ contract EphOperatorBondRegistry is ReentrancyGuard {
     );
     event MinBondSet(OperatorRole indexed role, uint256 minBond);
     event SlasherSet(address indexed slasher);
+    event GovernanceTransferStarted(address indexed previous, address indexed next);
     event GovernanceTransferred(address indexed previous, address indexed next);
 
     error NotGovernance();
@@ -68,6 +72,7 @@ contract EphOperatorBondRegistry is ReentrancyGuard {
     error NothingUnbonding();
     error UnbondingNotReady(uint64 availableAt);
     error InsufficientBond();
+    error NotPendingGovernance();
 
     modifier onlyGovernance() {
         if (msg.sender != governance) revert NotGovernance();
@@ -101,10 +106,25 @@ contract EphOperatorBondRegistry is ReentrancyGuard {
         emit MinBondSet(role, minBond);
     }
 
+    /// @notice Two-step governance transfer.
     function transferGovernance(address next) external onlyGovernance {
         if (next == address(0)) revert ZeroAddress();
-        emit GovernanceTransferred(governance, next);
-        governance = next;
+        pendingGovernance = next;
+        emit GovernanceTransferStarted(governance, next);
+    }
+
+    /// @notice Completes the transfer. Derived roles that still point at the previous
+    ///         governance key move to the new one, so a rotated-out key keeps no power.
+    function acceptGovernance() external {
+        if (msg.sender != pendingGovernance) revert NotPendingGovernance();
+        address previous = governance;
+        governance = msg.sender;
+        pendingGovernance = address(0);
+        if (slasher == previous) {
+            slasher = msg.sender;
+            emit SlasherSet(msg.sender);
+        }
+        emit GovernanceTransferred(previous, msg.sender);
     }
 
     // ------------------------------------------------------------------ bond
@@ -125,6 +145,7 @@ contract EphOperatorBondRegistry is ReentrancyGuard {
         uint8 r = uint8(role);
         if (unbondingOf[operator][r] != 0) revert UnbondPending();
         activeBondOf[operator][r] += amount;
+        activeBondedOf[operator] += amount;
         totalBondedOf[operator] += amount;
         totalBonded += amount;
         ephToken.pullExact(payer, amount);
@@ -138,6 +159,7 @@ contract EphOperatorBondRegistry is ReentrancyGuard {
         if (unbondingOf[msg.sender][r] != 0) revert UnbondPending();
         if (activeBondOf[msg.sender][r] < amount) revert InsufficientBond();
         activeBondOf[msg.sender][r] -= amount;
+        activeBondedOf[msg.sender] -= amount;
         unbondingOf[msg.sender][r] = amount;
         uint64 availableAt = uint64(block.timestamp) + UNBONDING_PERIOD;
         unbondAvailableAt[msg.sender][r] = availableAt;
@@ -183,6 +205,7 @@ contract EphOperatorBondRegistry is ReentrancyGuard {
         uint256 fromActive = slashedAmount > active ? active : slashedAmount;
         uint256 fromPending = slashedAmount - fromActive;
         activeBondOf[op][r] = active - fromActive;
+        activeBondedOf[op] -= fromActive;
         uint256 newPending = pending - fromPending;
         unbondingOf[op][r] = newPending;
         if (newPending == 0 && pending != 0) {

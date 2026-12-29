@@ -74,6 +74,7 @@ contract BondHandler is Test {
 
     function slash(uint8 opSeed, bytes32 evidence) external {
         if (evidence == bytes32(0)) evidence = bytes32(uint256(1));
+        vm.prank(BOND.SLASHER()); // only the slasher may slash
         try BOND.slash(ops[opSeed % ops.length], evidence, true) {
             successfulSlashes += 1;
         } catch {}

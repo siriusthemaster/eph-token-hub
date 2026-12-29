@@ -120,9 +120,12 @@ slither . --fail-medium
 forge test --match-contract EphV4HookZapMainnetForkTest \
   --fork-url "https://eth-mainnet.g.alchemy.com/v2/$ALCHEMY_API_KEY" -vv
 
-# 4. Pre-mainnet dry-run deploy & post-deploy invariant simulation (NO broadcast)
-forge script contracts/script/DeployEphNetworkMainnet.s.sol:DeployEphNetworkMainnet \
-  --fork-url "https://eth-mainnet.g.alchemy.com/v2/$ALCHEMY_API_KEY" -vv
+# 4. Pre-mainnet launch kit: dry-run (default) or local Anvil mainnet-fork rehearsal (NO mainnet broadcast)
+./scripts/launch-kit.sh dry-run
+./scripts/launch-kit.sh fork-rehearse
+
+# 5. Symbolic checks (Halmos)
+FOUNDRY_PROFILE=halmos halmos --contract EphHalmos --function check_ --solver-timeout-assertion 120000
 ```
 
 Local Anvil demo & offline Token Hub UX:
@@ -140,7 +143,9 @@ cp dist/index.html bundle/eph-token-hub.html
 3. **Exact vault & registry solvency:** contract balances cover `totalBonded`, `totalStaked + reservedEphRewards + undistributedEph`, `totalSlashedEPH + totalFeeReserveEPH - totalClaimsPaid`, and `operatorPoolEph`.
 4. **100% slash routing:** every slashed wei moves from `EphOperatorBondRegistry` to `EphInsuranceReserveVault`.
 5. **Reward solvency:** claimed + accrued ETH and `$EPH` rewards never exceed notified rewards.
-6. **Dust-stake protection:** undistributed rewards do not release below `MIN_UNDISTRIBUTED_RELEASE_WEIGHT` (`1 EPH`), preventing 1-wei flash-capture and accumulator inflation.
+6. **Streaming & dust-stake protection:** notified rewards stream linearly over `REWARD_DURATION` (7 days) with remainder carry, undistributed rewards do not release below `MIN_UNDISTRIBUTED_RELEASE_WEIGHT` (`1 EPH`), and `FLEXIBLE` stake requires `TIER_WARMUP` (7 days) before counting toward holder tiers.
+7. **Cumulative reserve cap & two-step governance:** `EphInsuranceReserveVault` caps payouts at 10% per 7-day `CLAIM_WINDOW`; governance transfers require two-step acceptance and rotate derived roles when unchanged.
+8. **Canonical hook pin & balance-delta checks:** `EphV4HookZap` pins `CANONICAL_EPH_HOOK` and checks `take` by balance delta; `EphFeeRouter` checks buyback ETH spent and `$EPH` received by balance deltas.
 7. **Tier & discount monotonicity:** `tierOf`, `discountBps`, `pirQuota`, and `priorityLane` are non-decreasing in `staked + bonded`.
 8. **Zero residual zap balances:** `EphV4HookZap` holds `0` ETH and `0` `$EPH` at rest.
 9. **Zap accounting parity:** `totalEthZapped` and `totalEphAcquired` match ghost totals.
@@ -164,4 +169,4 @@ cp dist/index.html bundle/eph-token-hub.html
 - **Privileged key security:** Tests do not cover compromise of `governance`, `guardian`, or `slasher` keys, nor off-chain verification of slashing evidence. Production mainnet deployment should place `governance` behind a multisig with timelock.
 - **Non-fee-on-transfer ERC-20 assumption:** `SafeTransferLib.pullExact` assumes a standard ERC-20 without transfer fees (which mainnet `$EPH` is).
 - **Staked/bonded oracle scope:** `EphHolderQuotaOracle` counts only staked and bonded `$EPH`, not liquid wallet balances.
-- **No external audit claimed yet:** Slither is static analysis, not formal verification; Halmos / external third-party review (Sayfer) is pending prior to mainnet broadcast.
+- **Verification scope:** Slither static analysis exits with 0 High and 0 Medium findings; Halmos symbolic checks pass 53 of 57 properties with 0 counterexamples and 4 solver timeouts (including `check_staking_depositRedeem_noFreeValue_90d`, the two `EphReserveWindowHalmos` window-cap checks, and the standalone math check in `EphStreamMathHalmos`). External third-party security review is pending prior to mainnet broadcast.

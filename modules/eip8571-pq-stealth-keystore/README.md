@@ -17,7 +17,7 @@ Separate economic layer. It is not part of `protocol/`, and `protocol/` does not
 Every fee and all slashed collateral stays with stakers, bonded operators, holders, challengers or the insurance vault.
 
 1. **Staking rewards vault.** The base fee paid for a sync is credited to stakers and bonded relayers in proportion to their active stake plus active bond. They claim it with `claimRewards`. If nobody has an active stake or bond, the fee goes to the insurance vault instead of being stranded.
-2. **Holder tiers.** A holder whose active stake plus bond reaches 2,000, 10,000 or 100,000 EPH is tier 1, 2 or 3. Tiers get a base-fee rebate of 10, 25 or 50 percent, and a priority quota of 2, 5 or 10 syncs per period that skip the base fee.
+2. **Holder tiers.** A holder whose active stake plus bond reaches 2,000, 10,000 or 100,000 EPH is tier 1, 2 or 3. Tiers get a base-fee rebate of 10, 25 or 50 percent, and a priority quota of 2, 5 or 10 syncs per period that skip the base fee. The relayer is the payer, so the optional priority tip it declares (`priorityFee`) is checked against `maxFee` and recorded in `totalPriorityPaid`, but no tokens move for it.
 3. **Slashing insurance vault.** Half of slashed collateral goes to the challenger and half stays in the insurance vault held by the contract.
 
 Unbonding and unstaking have a 7 day delay, and amounts waiting to be withdrawn remain slashable but earn no rewards.

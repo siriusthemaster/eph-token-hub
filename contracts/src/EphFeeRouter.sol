@@ -41,7 +41,8 @@ contract EphFeeRouter is ReentrancyGuard {
         STEALTH_SWEEP,
         PRIVATE_X402,
         PIR_QUERY,
-        INNOCENCE_PROOF
+        INNOCENCE_PROOF,
+        SWAP_HOOK
     }
 
     IERC20 public immutable ephToken;
@@ -53,6 +54,7 @@ contract EphFeeRouter is ReentrancyGuard {
     uint16 public immutable insuranceBps;
 
     address public governance;
+    address public pendingGovernance;
     address public operatorPoolRecipient;
     IEphV4BuybackZap public buybackZap;
 
@@ -84,6 +86,7 @@ contract EphFeeRouter is ReentrancyGuard {
     event OperatorPoolWithdrawn(address indexed to, uint256 ethAmount, uint256 ephAmount);
     event OperatorPoolRecipientSet(address indexed recipient);
     event BuybackZapSet(address indexed buybackZap);
+    event GovernanceTransferStarted(address indexed previous, address indexed next);
     event GovernanceTransferred(address indexed previous, address indexed next);
 
     error NotGovernance();
@@ -97,6 +100,8 @@ contract EphFeeRouter is ReentrancyGuard {
     error ExcessiveEthSpent(uint256 spent, uint256 sent);
     error UnexpectedBuybackAmount(uint256 received, uint256 reported);
     error SlippageExceeded(uint256 actualOut, uint256 minOut);
+    error EthSpentMismatch(uint256 actualSpent, uint256 reportedSpent);
+    error NotPendingGovernance();
 
     modifier onlyGovernance() {
         if (msg.sender != governance) revert NotGovernance();
@@ -141,10 +146,25 @@ contract EphFeeRouter is ReentrancyGuard {
         emit BuybackZapSet(buybackZap_);
     }
 
+    /// @notice Two-step governance transfer.
     function transferGovernance(address next) external onlyGovernance {
         if (next == address(0)) revert ZeroAddress();
-        emit GovernanceTransferred(governance, next);
-        governance = next;
+        pendingGovernance = next;
+        emit GovernanceTransferStarted(governance, next);
+    }
+
+    /// @notice Completes the transfer. Derived roles that still point at the previous
+    ///         governance key move to the new one, so a rotated-out key keeps no power.
+    function acceptGovernance() external {
+        if (msg.sender != pendingGovernance) revert NotPendingGovernance();
+        address previous = governance;
+        governance = msg.sender;
+        pendingGovernance = address(0);
+        if (operatorPoolRecipient == previous) {
+            operatorPoolRecipient = msg.sender;
+            emit OperatorPoolRecipientSet(msg.sender);
+        }
+        emit GovernanceTransferred(previous, msg.sender);
     }
 
     /// @notice Routes native ETH protocol fees with the configured split.
@@ -166,10 +186,23 @@ contract EphFeeRouter is ReentrancyGuard {
         IEphV4BuybackZap zap = buybackZap;
         if (address(zap) == address(0)) revert BuybackZapNotSet();
 
+        // Trust balances, not the zap's return values, so a faulty zap can never make the router
+        // spend $EPH or ETH that backs the operator pool. Strict equality under nonReentrant.
+        // slither-disable-start reentrancy-balance
+        uint256 ethBefore = address(this).balance; // includes msg.value
+        uint256 ephBefore = ephToken.balanceOf(address(this));
+
         uint256 ethSpent;
         (ephBought, ethSpent) = zap.swapEthForEph{value: msg.value}(minEphOut, deadline, address(this));
 
         if (ethSpent > msg.value) revert ExcessiveEthSpent(ethSpent, msg.value);
+        uint256 ethAfter = address(this).balance;
+        if (ethAfter + ethSpent != ethBefore) {
+            revert EthSpentMismatch(ethBefore > ethAfter ? ethBefore - ethAfter : 0, ethSpent);
+        }
+        uint256 ephReceived = ephToken.balanceOf(address(this)) - ephBefore;
+        if (ephReceived != ephBought) revert UnexpectedBuybackAmount(ephReceived, ephBought);
+        // slither-disable-end reentrancy-balance
         if (ephBought < minEphOut) revert SlippageExceeded(ephBought, minEphOut);
 
         uint256 ethRefund = msg.value - ethSpent;
@@ -196,8 +229,9 @@ contract EphFeeRouter is ReentrancyGuard {
     }
 
     /// @notice Pulls `amount` $EPH protocol fees from the caller and splits them with 0% burn.
+    /// @dev A zero fee is a no-op so a swap hook whose fee rounds to zero never reverts a swap.
     function routeEphFees(uint256 amount, FeeSource source) external nonReentrant {
-        if (amount == 0) revert ZeroAmount();
+        if (amount == 0) return;
         ephToken.pullExact(msg.sender, amount);
         _distributeEph(msg.sender, source, amount);
     }
@@ -254,7 +288,7 @@ contract EphFeeRouter is ReentrancyGuard {
 
     function _routeEth(FeeSource source) internal {
         uint256 amount = msg.value;
-        if (amount == 0) revert ZeroAmount();
+        if (amount == 0) return; // zero fee is a no-op
         (uint256 opShare, uint256 stakerShare, uint256 insShare) = splitOf(amount);
         operatorPoolEth += opShare;
         totalEthRouted += amount;

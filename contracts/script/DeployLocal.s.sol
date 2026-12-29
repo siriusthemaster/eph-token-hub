@@ -13,7 +13,7 @@ import {EphHolderQuotaOracle} from "../src/EphHolderQuotaOracle.sol";
 /// @title DeployLocal
 /// @notice Local Anvil deployment: MockEPH plus the 5 zero burn economic layer contracts,
 ///         wired together, with a seeded demo wallet and a seeded fee inflow.
-/// @dev Local only. Never broadcast to a public network from this script.
+/// @dev Never broadcast to a public network from this script.
 contract DeployLocal is Script {
     uint256 public constant DEMO_KEY = 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80;
 

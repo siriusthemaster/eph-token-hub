@@ -150,6 +150,9 @@ contract EphV4HookZapUnitTest is EphLayerBase {
         assertEq(opShare + stakerShare + insShare, bought);
         assertEq(router.operatorPoolEph(), opShare);
         assertEq(eph.balanceOf(address(insurance)) - insBefore, insShare);
+        (, uint256 aliceEph0) = staking.earned(alice);
+        assertEq(aliceEph0, 0);
+        vm.warp(block.timestamp + staking.REWARD_DURATION());
         (, uint256 aliceEphReward) = staking.earned(alice);
         assertApproxEqAbs(aliceEphReward, stakerShare, 1e12);
         assertEq(eph.totalSupply(), supplyBefore);
@@ -258,6 +261,23 @@ contract EphV4HookZapUnitTest is EphLayerBase {
             hooks: LIVE_HOOK
         });
         vm.expectRevert(EphV4HookZap.InvalidPoolKey.selector);
+        new EphV4HookZap(IPoolManagerV4(address(pm)), IERC20(address(eph)), staking, bonds, badKey);
+    }
+
+    function test_ConstructorRejectsNonCanonicalHook() public {
+        address fakeHook = address(0x1234567890AbcdEF1234567890aBcdef12345678);
+        IPoolManagerV4.PoolKey memory badKey = IPoolManagerV4.PoolKey({
+            currency0: address(0),
+            currency1: address(eph),
+            fee: 0,
+            tickSpacing: 60,
+            hooks: fakeHook
+        });
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                EphV4HookZap.InvalidHookAddress.selector, fakeHook, zap.CANONICAL_EPH_HOOK()
+            )
+        );
         new EphV4HookZap(IPoolManagerV4(address(pm)), IERC20(address(eph)), staking, bonds, badKey);
     }
 }

@@ -90,6 +90,13 @@ contract BondTest is Test {
         eph.approve(address(bond), type(uint256).max);
     }
 
+    /// @dev tiers count staked EPH only, so holders stake to reach a tier.
+    function _stakeAs(address who, uint256 amount) internal {
+        _fund(who, amount);
+        vm.prank(who);
+        bond.stake(amount);
+    }
+
     function _bond(address who, uint256 amount) internal {
         vm.prank(who);
         bond.bond(amount);
@@ -133,11 +140,13 @@ contract BondTest is Test {
 
     function test_tiers() public {
         assertEq(bond.tierOf(user), 0);
-        _fund(user, 2_000 ether);
-        assertEq(bond.tierOf(user), 1);
-        _fund(user, 10_000 ether);
-        assertEq(bond.tierOf(user), 2);
         _fund(user, 100_000 ether);
+        assertEq(bond.tierOf(user), 0, "wallet balance alone gives no tier");
+        _stakeAs(user, 2_000 ether);
+        assertEq(bond.tierOf(user), 1);
+        _stakeAs(user, 8_000 ether);
+        assertEq(bond.tierOf(user), 2);
+        _stakeAs(user, 90_000 ether);
         assertEq(bond.tierOf(user), 3);
         assertEq(bond.quotaOf(0), 0);
         assertEq(bond.quotaOf(1), 2);
@@ -146,7 +155,7 @@ contract BondTest is Test {
     }
 
     function test_quotaLaneIsFeeFree() public {
-        _fund(user, 2_000 ether);
+        _stakeAs(user, 2_000 ether);
         hatch.arm(user);
         assertEq(bond.quotaRemaining(user), 2);
         vm.prank(user);
@@ -165,7 +174,7 @@ contract BondTest is Test {
     }
 
     function test_quotaResetsAfterPeriod() public {
-        _fund(user, 2_000 ether);
+        _stakeAs(user, 2_000 ether);
         hatch.arm(user);
         vm.startPrank(user);
         bond.signalEmergency(user, 0);
@@ -254,6 +263,7 @@ contract BondTest is Test {
         uint256 id = bond.signalEmergency(user, 100 ether);
         vm.prank(wt);
         bond.claimRescue(id);
+        hatch.setCommit(user, wt, uint64(block.number)); // the watchtower delivered
         hatch.setEscaped(user);
         bond.completeRescue(id);
         assertEq(bond.insuranceReserve(), 60 ether);
@@ -401,6 +411,7 @@ contract BondTest is Test {
         uint256 id = bond.signalEmergency(user, fee);
         vm.prank(wt);
         bond.claimRescue(id);
+        hatch.setCommit(user, wt, uint64(block.number)); // the watchtower delivered
         hatch.setEscaped(user);
         uint256 before = eph.balanceOf(wt);
         bond.completeRescue(id);
@@ -431,7 +442,7 @@ contract BondTest is Test {
     }
 
     function testFuzz_tierMonotonic(uint96 bal) public {
-        _fund(user, bal);
+        if (bal != 0) _stakeAs(user, bal);
         uint8 t = bond.tierOf(user);
         if (bal >= 100_000 ether) assertEq(t, 3);
         else if (bal >= 10_000 ether) assertEq(t, 2);

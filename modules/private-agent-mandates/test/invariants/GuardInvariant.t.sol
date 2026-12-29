@@ -73,12 +73,14 @@ contract GuardHandler is GuardBondFixture {
         vm.prank(mandateOwner);
         try guard.publishMandateState(keccak256("m"), 1, revoked, ASP_ROOT) {} catch {}
         refCounter++;
+        uint64 sv = guard.stateVersion(keccak256("m"));
+        uint64 t = uint64(block.timestamp);
         bytes32 d = guard.attestationDigest(
-            relayer, B.Role.MandateRelayer, keccak256("m"), 1, asp, bytes32(refCounter)
+            relayer, B.Role.MandateRelayer, keccak256("m"), 1, asp, bytes32(refCounter), sv, t
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(relayerPk, d);
         try guard.attestRelay(
-            relayer, B.Role.MandateRelayer, keccak256("m"), 1, asp, bytes32(refCounter), abi.encodePacked(r, s, v)
+            relayer, B.Role.MandateRelayer, keccak256("m"), 1, asp, bytes32(refCounter), sv, t, abi.encodePacked(r, s, v)
         ) returns (bytes32 id) {
             ids.push(id);
         } catch {}

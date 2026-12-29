@@ -54,10 +54,13 @@ contract EphHardeningTest is EphLayerBase {
         staking.unstake(dustPos);
         assertEq(staking.undistributedEth(), 5 ether);
 
-        // Legitimate staker stakes 100 EPH -> triggers release cleanly
+        // Legitimate staker stakes 100 EPH -> starts 7-day linear stream cleanly
         vm.prank(bob);
         staking.stake(100 ether, EphFeeYieldStakingVault.LockTier.LOCK_90D);
         assertEq(staking.undistributedEth(), 0);
+        (uint256 bobEth0,) = staking.earned(bob);
+        assertEq(bobEth0, 0);
+        vm.warp(block.timestamp + staking.REWARD_DURATION());
         (uint256 bobEth,) = staking.earned(bob);
         assertApproxEqAbs(bobEth, 5 ether, 1e6);
     }

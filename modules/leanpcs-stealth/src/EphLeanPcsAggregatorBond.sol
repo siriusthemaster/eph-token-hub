@@ -17,10 +17,13 @@ interface IERC20 {
 ///      2. 40/50/10 fee split: every aggregation fee is routed 40% to the staker yield vault,
 ///         50% to the serving operator, 10% to the insurance reserve.
 ///      3. Holder priority quotas: a 4-tier oracle keyed by 0 / 2,000 / 10,000 / 100,000 $EPH
-///         grants priority aggregation slots and fee discounts.
+///         held in stake, bond or unbonding bond (never the live wallet balance) grants per-period
+///         priority aggregation slots and fee discounts.
 ///      4. Insurance reserve: slashed collateral and the reserve slice accumulate in a
 ///         protocol-owned reserve that can compensate harmed users.
 ///      Every token movement is a transfer between accounted buckets held by this contract.
+///      slash is restricted to the immutable SLASHER (the deployer in this reference, like
+///      RESERVE_ADMIN; a production deployment points it at a fault-proof verifier).
 contract EphLeanPcsAggregatorBond {
     address public constant EPH = 0xc1A5D2A623C44408553Fe720570530e1710b9F46;
     uint256 public constant BPS = 10_000;
@@ -32,6 +35,7 @@ contract EphLeanPcsAggregatorBond {
     uint256 public constant SLASH_BPS = 2_500;
     uint256 public constant UNBOND_DELAY = 3 days;
     uint256 public constant STAKE_LOCK = 1 days;
+    uint256 public constant QUOTA_PERIOD = 1 days;
     uint256 public constant ACC = 1e18;
 
     // 4-tier holder priority aggregation quota oracle thresholds.
@@ -61,7 +65,9 @@ contract EphLeanPcsAggregatorBond {
     mapping(address => uint256) public stakeUnlockAt;
     mapping(address => uint256) public rewardDebt;
     mapping(address => uint256) public accruedStakingRewards;
-    mapping(address => uint256) public priorityQuota;
+    /// @notice Priority quota bookkeeping: period index + 1 of the last use, and uses in that period.
+    mapping(address => uint256) public quotaPeriodOf;
+    mapping(address => uint256) public quotaUsedInPeriod;
 
     uint256 public totalBonded;
     uint256 public totalUnbonding;
@@ -94,6 +100,7 @@ contract EphLeanPcsAggregatorBond {
     error NoUnbond();
     error CompensationExceedsReserve();
     error Reentrant();
+    error NotSlasher();
 
     event OperatorRegistered(address indexed operator, Role role, uint256 bond);
     event UnbondStarted(address indexed operator, uint256 amount, uint256 readyAt);
@@ -141,7 +148,6 @@ contract EphLeanPcsAggregatorBond {
         totalRewardWeight += amount;
         _syncUndistributed();
         _updateDebt(msg.sender);
-        _refreshQuota(msg.sender);
         emit OperatorRegistered(msg.sender, role, op.bond);
     }
 
@@ -175,7 +181,9 @@ contract EphLeanPcsAggregatorBond {
 
     /// @notice Slash on proven misbehavior. Slashed collateral moves to the insurance reserve.
     ///         Unbonding collateral remains slashable during the unbonding delay.
+    ///         Only SLASHER may call.
     function slash(address operator, bytes32 evidenceId, bool provenMisbehavior) external {
+        if (msg.sender != SLASHER) revert NotSlasher();
         Operator storage op = operators[operator];
         if (op.bond + op.unbonding == 0) revert NotActiveOperator();
         if (!provenMisbehavior || evidenceId == bytes32(0)) revert InvalidEvidence();
@@ -215,7 +223,6 @@ contract EphLeanPcsAggregatorBond {
         stakeUnlockAt[msg.sender] = block.timestamp + STAKE_LOCK;
         _syncUndistributed();
         _updateDebt(msg.sender);
-        _refreshQuota(msg.sender);
         emit Staked(msg.sender, amount, stakeOf[msg.sender]);
     }
 
@@ -279,10 +286,11 @@ contract EphLeanPcsAggregatorBond {
     // Pillar 3: 4-tier holder priority aggregation quota oracle
     // ---------------------------------------------------------------------
 
-    /// @notice Holding counted by the oracle: wallet $EPH balance + stake + bond + unbonding bond.
+    /// @notice Holding counted by the oracle: stake + bond + unbonding bond. The live wallet balance is
+    ///         not counted: it can be borrowed for one block and reused across addresses.
     function countedHolding(address account) public view returns (uint256) {
         Operator storage op = operators[account];
-        return IERC20(EPH).balanceOf(account) + stakeOf[account] + op.bond + op.unbonding;
+        return stakeOf[account] + op.bond + op.unbonding;
     }
 
     /// @notice Tier 0: below 2,000. Tier 1: >= 2,000. Tier 2: >= 10,000. Tier 3: >= 100,000 $EPH.
@@ -294,7 +302,7 @@ contract EphLeanPcsAggregatorBond {
         return 0;
     }
 
-    /// @notice Priority aggregation slots granted per quota refresh for a tier.
+    /// @notice Priority aggregation slots per QUOTA_PERIOD for a tier.
     function quotaForTier(uint8 tier) public pure returns (uint256) {
         if (tier == 3) return 256;
         if (tier == 2) return 64;
@@ -313,14 +321,22 @@ contract EphLeanPcsAggregatorBond {
     /// @notice Oracle view: tier, remaining priority quota and discount for a holder.
     function quotaOracle(address account) external view returns (uint8 tier, uint256 quota, uint256 discountBps) {
         tier = priorityTier(account);
-        quota = priorityQuota[account];
+        quota = priorityQuota(account);
         discountBps = discountForTier(tier);
     }
 
-    /// @notice Refresh a holder's priority quota up to the allowance of the current tier.
-    function refreshQuota(address account) external returns (uint256) {
-        _refreshQuota(account);
-        return priorityQuota[account];
+    /// @notice Priority slots left in the current QUOTA_PERIOD for the account's current tier.
+    ///         a per-period counter that no stake or public call refills.
+    function priorityQuota(address account) public view returns (uint256) {
+        uint256 allowed = quotaForTier(priorityTier(account));
+        uint256 used = quotaPeriodOf[account] == _quotaPeriod() ? quotaUsedInPeriod[account] : 0;
+        return allowed > used ? allowed - used : 0;
+    }
+
+    /// @notice Kept for interface compatibility. The quota is a per-period view now, so this only
+    ///         returns the remaining quota and changes no state.
+    function refreshQuota(address account) external view returns (uint256) {
+        return priorityQuota(account);
     }
 
     // ---------------------------------------------------------------------
@@ -331,9 +347,12 @@ contract EphLeanPcsAggregatorBond {
     /// @dev Restricted to the deployer of this reference; a production deployment would gate this
     ///      behind governance or a fraud-proof challenge outcome.
     address public immutable RESERVE_ADMIN;
+    /// @notice Only this address may slash.
+    address public immutable SLASHER;
 
     constructor() {
         RESERVE_ADMIN = msg.sender;
+        SLASHER = msg.sender;
     }
 
     error NotReserveAdmin();
@@ -374,21 +393,25 @@ contract EphLeanPcsAggregatorBond {
 
     function _charge(address payer, uint256 quoted) private returns (uint256 charged) {
         uint8 tier = priorityTier(payer);
-        if (tier >= 1 && priorityQuota[payer] > 0) {
-            priorityQuota[payer] -= 1;
+        if (tier >= 1 && priorityQuota(payer) > 0) {
+            _useQuota(payer);
             return 0;
         }
         uint256 discount = discountForTier(tier);
         charged = quoted - (quoted * discount) / BPS;
     }
 
-    function _refreshQuota(address account) private {
-        uint8 tier = priorityTier(account);
-        uint256 allowed = quotaForTier(tier);
-        if (allowed > priorityQuota[account]) {
-            priorityQuota[account] = allowed;
-            emit QuotaGranted(account, tier, allowed);
+    function _quotaPeriod() private view returns (uint256) {
+        return block.timestamp / QUOTA_PERIOD + 1;
+    }
+
+    function _useQuota(address account) private {
+        uint256 p = _quotaPeriod();
+        if (quotaPeriodOf[account] != p) {
+            quotaPeriodOf[account] = p;
+            quotaUsedInPeriod[account] = 0;
         }
+        quotaUsedInPeriod[account] += 1;
     }
 
     function _distribute(uint256 amount) private {

@@ -14,9 +14,16 @@ interface IERC20 {
 ///           - MandateRelayer: submits mandate payments and kill-switch transactions.
 ///
 ///         An operator is slashed when it relays or proves a payment for a revoked keystore epoch, or a
-///         payment whose ASP Proof-of-Innocence root is not the current valid root. Evidence is the
-///         operator's own signature over the relay attestation plus the mandate state published by the
-///         registered mandate owner.
+///         payment whose ASP Proof-of-Innocence root is not the valid root. Evidence is the operator's
+///         own signature over the relay attestation plus the mandate state published by the registered
+///         mandate owner.
+///
+///         every published mandate state gets a version number and a publish time. The
+///         operator signs the state version it relied on and the time it relayed. A challenge only
+///         slashes when the signed version itself forbids the payment, or when a later version that
+///         forbids it was published at least STATE_GRACE before the signed relay time. A state change
+///         published after the service can never slash it. When the challenger is the mandate owner
+///         its challenger share goes to the insurance reserve.
 ///
 ///         Four pillars, none of which reduces token supply:
 ///         1. Slashable operator bond. Slashed collateral goes half to the challenger, half to the
@@ -41,6 +48,8 @@ contract EphMandateGuardBond {
     uint256 public constant STAKER_FEE_BPS = 5_000;
     uint256 public constant INSURANCE_FEE_BPS = 1_000;
     uint256 public constant SLASH_CHALLENGER_BPS = 5_000;
+    /// @notice Time an operator has to observe a newly published mandate state.
+    uint256 public constant STATE_GRACE = 10 minutes;
     uint256 private constant ACC = 1e27;
     uint256 private constant HALF_N = 0x7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF5D576E7357A4501DDFE92F46681B20A0;
 
@@ -80,6 +89,20 @@ contract EphMandateGuardBond {
         bool exists;
     }
 
+    /// @notice Immutable copy of a published mandate state version.
+    struct StateSnapshot {
+        uint64 epoch;
+        bool revoked;
+        bytes32 aspRoot;
+        uint64 publishedAt;
+    }
+
+    /// @notice The state version an attestation relied on and the operator-signed relay time.
+    struct AttestationContext {
+        uint64 stateVersion;
+        uint64 relayedAt;
+    }
+
     struct Attestation {
         address operator;
         Role role;
@@ -105,6 +128,10 @@ contract EphMandateGuardBond {
 
     mapping(bytes32 => MandateState) public mandateState;
     mapping(bytes32 => Attestation) public attestations;
+    mapping(bytes32 => AttestationContext) public attestationContext;
+    /// @notice Latest state version per mandate (0 = never published).
+    mapping(bytes32 => uint64) public stateVersion;
+    mapping(bytes32 => mapping(uint64 => StateSnapshot)) public stateAt;
 
     uint256 public totalBonded;
     uint256 public totalUnbonding;
@@ -158,8 +185,9 @@ contract EphMandateGuardBond {
     error NotHolder();
     error EpochWentBackwards();
 
-    bytes32 public constant ATTESTATION_TYPEHASH =
-        keccak256("MandateRelayAttestation(address operator,uint8 role,bytes32 mandateId,uint64 epoch,bytes32 aspRoot,bytes32 paymentRef)");
+    bytes32 public constant ATTESTATION_TYPEHASH = keccak256(
+        "MandateRelayAttestation(address operator,uint8 role,bytes32 mandateId,uint64 epoch,bytes32 aspRoot,bytes32 paymentRef,uint64 stateVersion,uint64 relayedAt)"
+    );
     bytes32 public constant DOMAIN_TYPEHASH = keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)");
 
     bytes32 public constant REASON_REVOKED_EPOCH = keccak256("revoked-keystore-epoch");
@@ -313,6 +341,10 @@ contract EphMandateGuardBond {
             s.revokedAtEpoch = epoch;
         }
         s.aspRoot = aspRoot;
+        uint64 v = stateVersion[mandateId] + 1;
+        stateVersion[mandateId] = v;
+        stateAt[mandateId][v] =
+            StateSnapshot({epoch: epoch, revoked: s.revoked, aspRoot: aspRoot, publishedAt: uint64(block.timestamp)});
         emit MandateStatePublished(mandateId, msg.sender, epoch, s.revoked, aspRoot);
     }
 
@@ -323,15 +355,22 @@ contract EphMandateGuardBond {
         bytes32 mandateId,
         uint64 epoch,
         bytes32 aspRoot,
-        bytes32 paymentRef
+        bytes32 paymentRef,
+        uint64 stateVersion_,
+        uint64 relayedAt
     ) public view returns (bytes32) {
         bytes32 domain = keccak256(abi.encode(DOMAIN_TYPEHASH, keccak256("EphMandateGuardBond"), keccak256("1"), block.chainid, address(this)));
-        bytes32 structHash =
-            keccak256(abi.encode(ATTESTATION_TYPEHASH, operator, uint8(role), mandateId, epoch, aspRoot, paymentRef));
+        bytes32 structHash = keccak256(
+            abi.encode(
+                ATTESTATION_TYPEHASH, operator, uint8(role), mandateId, epoch, aspRoot, paymentRef, stateVersion_, relayedAt
+            )
+        );
         return keccak256(abi.encodePacked("\x19\x01", domain, structHash));
     }
 
     /// @notice Records an operator-signed relay attestation so it can be challenged later.
+    /// @param stateVersion_ the mandate state version the operator relied on (0 if none).
+    /// @param relayedAt operator-signed relay time; must not be in the future.
     function attestRelay(
         address operator,
         Role role,
@@ -339,9 +378,13 @@ contract EphMandateGuardBond {
         uint64 epoch,
         bytes32 aspRoot,
         bytes32 paymentRef,
+        uint64 stateVersion_,
+        uint64 relayedAt,
         bytes calldata signature
     ) external returns (bytes32 attestationId) {
-        bytes32 digest = attestationDigest(operator, role, mandateId, epoch, aspRoot, paymentRef);
+        if (relayedAt > block.timestamp) revert BadParameter();
+        bytes32 digest =
+            attestationDigest(operator, role, mandateId, epoch, aspRoot, paymentRef, stateVersion_, relayedAt);
         if (_recover(digest, signature) != operator) revert BadSignature();
         attestationId = keccak256(abi.encode(digest));
         if (attestations[attestationId].exists) revert AlreadyChallenged();
@@ -355,41 +398,66 @@ contract EphMandateGuardBond {
             challenged: false,
             exists: true
         });
+        attestationContext[attestationId] = AttestationContext({stateVersion: stateVersion_, relayedAt: relayedAt});
         emit RelayAttested(attestationId, operator, role, mandateId, epoch, aspRoot);
     }
 
-    /// @notice Permissionless challenge: slashes the operator if its attestation served a revoked epoch
-    ///         or an ASP root that is not the published valid root.
+    /// @notice Permissionless challenge against the signed state version and the latest version.
     function challengeAttestation(bytes32 attestationId) external nonReentrant {
+        _challenge(attestationId, stateVersion[attestations[attestationId].mandateId]);
+    }
+
+    /// @notice Permissionless challenge against the signed state version and a chosen later version.
+    function challengeAttestation(bytes32 attestationId, uint64 laterVersion) external nonReentrant {
+        _challenge(attestationId, laterVersion);
+    }
+
+    /// @dev Fault if (1) the version the operator signed already forbids the payment, or (2) a later
+    ///      version that forbids it was published at least STATE_GRACE before the signed relay time.
+    ///      A revoked state accepts no payment in any epoch.
+    function _challenge(bytes32 attestationId, uint64 laterVersion) internal {
         Attestation storage a = attestations[attestationId];
         if (!a.exists) revert UnknownAttestation();
         if (a.challenged) revert AlreadyChallenged();
         MandateState storage s = mandateState[a.mandateId];
         if (!s.exists) revert UnknownMandate();
+        AttestationContext memory c = attestationContext[attestationId];
 
         bytes32 reason;
-        if (s.revoked) {
-            // a revoked mandate accepts no payment in any epoch
-            reason = REASON_REVOKED_EPOCH;
-        } else if (a.epoch != s.epoch) {
-            reason = REASON_REVOKED_EPOCH;
-        } else if (a.aspRoot != s.aspRoot) {
-            reason = REASON_INVALID_ASP;
-        } else {
-            revert NoFault();
+        if (c.stateVersion != 0) {
+            StateSnapshot memory named = stateAt[a.mandateId][c.stateVersion];
+            if (named.publishedAt != 0 && named.publishedAt <= c.relayedAt) reason = _forbids(named, a);
         }
+        if (reason == bytes32(0) && laterVersion > c.stateVersion && laterVersion <= stateVersion[a.mandateId]) {
+            StateSnapshot memory later = stateAt[a.mandateId][laterVersion];
+            if (uint256(later.publishedAt) + STATE_GRACE <= c.relayedAt) reason = _forbids(later, a);
+        }
+        if (reason == bytes32(0)) revert NoFault();
         a.challenged = true;
-        _slash(a.role, a.operator, msg.sender, attestationId, reason);
+        _slash(a.role, a.operator, msg.sender, attestationId, reason, msg.sender == s.owner);
+    }
+
+    function _forbids(StateSnapshot memory st, Attestation storage a) internal view returns (bytes32) {
+        if (st.revoked || a.epoch != st.epoch) return REASON_REVOKED_EPOCH;
+        if (a.aspRoot != st.aspRoot) return REASON_INVALID_ASP;
+        return bytes32(0);
     }
 
     /// @notice Slasher-attested fault path for faults proven off-chain (kept for the dispute process).
     function slashBySlasher(Role role, address operator, address challenger, bytes32 reason) external nonReentrant {
         if (msg.sender != SLASHER) revert NotSlasher();
         if (challenger == address(0)) revert ZeroAddress();
-        _slash(role, operator, challenger, bytes32(0), reason);
+        _slash(role, operator, challenger, bytes32(0), reason, false);
     }
 
-    function _slash(Role role, address operator, address challenger, bytes32 attestationId, bytes32 reason) internal {
+    function _slash(
+        Role role,
+        address operator,
+        address challenger,
+        bytes32 attestationId,
+        bytes32 reason,
+        bool challengerShareToInsurance
+    ) internal {
         _settle(operator);
         uint256 bonded = bondOf[role][operator];
         uint256 unbonding = unbondOf[role][operator].amount;
@@ -409,12 +477,14 @@ contract EphMandateGuardBond {
             unbondOf[role][operator].amount = unbonding - fromUnbonding;
             totalUnbonding -= fromUnbonding;
         }
-        uint256 toChallenger = (amount * SLASH_CHALLENGER_BPS) / BPS;
+        uint256 toChallenger = challengerShareToInsurance ? 0 : (amount * SLASH_CHALLENGER_BPS) / BPS;
         uint256 toInsurance = amount - toChallenger;
         insuranceReserve += toInsurance;
         totalSlashed += amount;
-        pendingWithdrawal[challenger] += toChallenger;
-        pendingWithdrawals += toChallenger;
+        if (toChallenger != 0) {
+            pendingWithdrawal[challenger] += toChallenger;
+            pendingWithdrawals += toChallenger;
+        }
         _updateDebt(operator);
         emit OperatorSlashed(attestationId, operator, role, challenger, amount, reason);
     }

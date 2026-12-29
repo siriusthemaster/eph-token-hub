@@ -1,0 +1,5 @@
+# Halmos config for symbolic specs. Run with:
+#   FOUNDRY_PROFILE=halmos halmos --function check_ --solver-timeout-assertion 600000
+# (the halmos foundry profile only turns off dynamic test linking, see foundry.toml)
+[global]
+contract = "EphHalmos"

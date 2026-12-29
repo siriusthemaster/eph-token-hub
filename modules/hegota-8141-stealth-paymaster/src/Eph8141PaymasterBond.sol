@@ -17,7 +17,10 @@ interface IERC20 {
 ///        - stakingRewardVault, distributed to active $EPH stakers and bonded operators,
 ///        - a reserve slice of insuranceVault.
 ///      Wallets, dApps and agent swarms that stake $EPH unlock a staked tier, a fee discount,
-///      a zero-fee sponsorship quota and a priority FOCIL/8141 inclusion tier.
+///      a per-period zero-fee sponsorship quota and a priority FOCIL/8141 inclusion tier.
+///      slashing is restricted to the immutable SLASHER (the deployer in this reference; a
+///      production deployment points it at a fault-proof verifier). Sponsors exit through a
+///      delayed unregister that stays slashable, and the insurance vault has a governed payout.
 contract Eph8141PaymasterBond {
     address public constant EPH = 0xc1A5D2A623C44408553Fe720570530e1710b9F46;
     uint256 public constant BPS = 10_000;
@@ -28,6 +31,8 @@ contract Eph8141PaymasterBond {
     uint256 public constant INSURANCE_RESERVE_BPS = 1_000;
     uint256 public constant ACC = 1e18;
     uint256 public constant STAKE_LOCK = 1 days;
+    uint256 public constant UNBOND_DELAY = 3 days;
+    uint256 public constant QUOTA_PERIOD = 1 days;
 
     uint256 public constant TIER1_STAKE = 100 ether;
     uint256 public constant TIER2_STAKE = 1_000 ether;
@@ -40,16 +45,28 @@ contract Eph8141PaymasterBond {
         bool registered;
     }
 
+    /// @notice Only this address may slash. Set to the deployer, like RESERVE_ADMIN.
+    address public immutable SLASHER;
+    /// @notice Only this address may pay out of the insurance vault.
+    address public immutable RESERVE_ADMIN;
+
     mapping(address => Sponsor) public sponsors;
+    /// @notice Sponsor collateral that is leaving. Still slashable until withdrawn.
+    mapping(address => uint256) public unbondingOf;
+    mapping(address => uint256) public unbondReadyAt;
+    /// @notice Zero-fee quota bookkeeping: period index + 1 of the last use, and uses in that period.
+    mapping(address => uint256) public quotaPeriodOf;
+    mapping(address => uint256) public quotaUsedInPeriod;
     mapping(bytes32 => bool) public slashedEvidence;
 
     mapping(address => uint256) public stakeOf;
     mapping(address => uint256) public stakeUnlockAt;
     mapping(address => uint256) public rewardDebt;
     mapping(address => uint256) public accruedStakingRewards;
-    mapping(address => uint256) public priorityQuota;
 
     uint256 public totalBonded;
+    uint256 public totalUnbonding;
+    uint256 public totalInsurancePaid;
     uint256 public totalStaked;
     uint256 public totalOperatorFeesAccrued;
     uint256 public totalRewardWeight;
@@ -57,7 +74,7 @@ contract Eph8141PaymasterBond {
     uint256 public undistributedYield;
     /// @notice $EPH fee-yield reserved for active stakers and bonded operators, including rounding dust.
     uint256 public stakingRewardVault;
-    /// @notice Protocol-owned slashing insurance and liquidity reserve. Not withdrawable in this reference.
+    /// @notice Protocol-owned slashing insurance and liquidity reserve. Paid out only by RESERVE_ADMIN.
     uint256 public insuranceVault;
     uint256 public totalSlashed;
     uint256 public totalFeesSettled;
@@ -72,6 +89,12 @@ contract Eph8141PaymasterBond {
     error StakeLocked();
     error InsufficientStake();
     error BadRecipient();
+    error NotSlasher();
+    error NotReserveAdmin();
+    error UnbondPending();
+    error UnbondNotReady();
+    error NoUnbond();
+    error ExceedsInsurance();
 
     event Registered(address indexed sponsor, uint256 bond);
     event Staked(address indexed account, uint256 amount, uint256 stake);
@@ -87,10 +110,18 @@ contract Eph8141PaymasterBond {
     );
     event Slashed(address indexed sponsor, bytes32 indexed evidenceId, uint256 amount);
     event StakingRewardClaimed(address indexed account, uint256 amount);
-    event QuotaGranted(address indexed account, uint256 quota);
+    event UnregisterStarted(address indexed sponsor, uint256 amount, uint256 readyAt);
+    event UnregisterCompleted(address indexed sponsor, uint256 amount);
+    event InsurancePaid(address indexed recipient, uint256 amount);
+
+    constructor() {
+        SLASHER = msg.sender;
+        RESERVE_ADMIN = msg.sender;
+    }
 
     function register(uint256 amount) external {
         if (amount < MIN_BOND) revert BondTooSmall();
+        if (unbondingOf[msg.sender] != 0) revert UnbondPending();
         _settle(msg.sender);
         _pull(msg.sender, amount);
         sponsors[msg.sender].bond += amount;
@@ -99,8 +130,45 @@ contract Eph8141PaymasterBond {
         totalRewardWeight += amount;
         _syncUndistributed();
         _updateDebt(msg.sender);
-        _refreshQuota(msg.sender);
         emit Registered(msg.sender, amount);
+    }
+
+    /// @notice Stop sponsoring and start the exit. The collateral stays slashable for UNBOND_DELAY.
+    function startUnregister() external {
+        Sponsor storage sp = sponsors[msg.sender];
+        if (!sp.registered) revert NotRegistered();
+        _settle(msg.sender);
+        uint256 amount = sp.bond;
+        sp.bond = 0;
+        sp.registered = false;
+        totalBonded -= amount;
+        totalRewardWeight -= amount;
+        unbondingOf[msg.sender] = amount;
+        totalUnbonding += amount;
+        unbondReadyAt[msg.sender] = block.timestamp + UNBOND_DELAY;
+        _updateDebt(msg.sender);
+        emit UnregisterStarted(msg.sender, amount, block.timestamp + UNBOND_DELAY);
+    }
+
+    function completeUnregister() external {
+        uint256 amount = unbondingOf[msg.sender];
+        if (amount == 0) revert NoUnbond();
+        if (block.timestamp < unbondReadyAt[msg.sender]) revert UnbondNotReady();
+        unbondingOf[msg.sender] = 0;
+        totalUnbonding -= amount;
+        _push(msg.sender, amount);
+        emit UnregisterCompleted(msg.sender, amount);
+    }
+
+    /// @notice Governed insurance outflow (compensation of harmed users). Never burns.
+    function payInsurance(address recipient, uint256 amount) external {
+        if (msg.sender != RESERVE_ADMIN) revert NotReserveAdmin();
+        if (amount == 0) revert ZeroAmount();
+        if (amount > insuranceVault) revert ExceedsInsurance();
+        insuranceVault -= amount;
+        totalInsurancePaid += amount;
+        _push(recipient, amount);
+        emit InsurancePaid(recipient, amount);
     }
 
     /// @notice Stake $EPH to earn fee-yield and unlock a priority privacy tier.
@@ -114,7 +182,6 @@ contract Eph8141PaymasterBond {
         stakeUnlockAt[msg.sender] = block.timestamp + STAKE_LOCK;
         _syncUndistributed();
         _updateDebt(msg.sender);
-        _refreshQuota(msg.sender);
         emit Staked(msg.sender, amount, stakeOf[msg.sender]);
     }
 
@@ -157,17 +224,27 @@ contract Eph8141PaymasterBond {
     }
 
     /// @notice Slash on proven censorship: committed intent, omitted, valid, and capacity remained.
-    ///         The slashed collateral is locked in insuranceVault.
+    ///         Only SLASHER may call. Active and unbonding collateral are both slashable.
+    ///         The slashed collateral moves to insuranceVault.
     function slash(address sponsor, bytes32 evidenceId, bool omittedWithCapacity) external {
-        if (!sponsors[sponsor].registered) revert NotRegistered();
+        if (msg.sender != SLASHER) revert NotSlasher();
+        if (sponsors[sponsor].bond + unbondingOf[sponsor] == 0) revert NotRegistered();
         if (!omittedWithCapacity || evidenceId == bytes32(0)) revert InvalidEvidence();
         if (slashedEvidence[evidenceId]) revert AlreadySlashed();
         slashedEvidence[evidenceId] = true;
         _settle(sponsor);
-        uint256 amount = (sponsors[sponsor].bond * SLASH_BPS) / BPS;
-        sponsors[sponsor].bond -= amount;
-        totalBonded -= amount;
-        totalRewardWeight -= amount;
+        uint256 fromBond = (sponsors[sponsor].bond * SLASH_BPS) / BPS;
+        uint256 fromUnbonding = (unbondingOf[sponsor] * SLASH_BPS) / BPS;
+        if (fromBond != 0) {
+            sponsors[sponsor].bond -= fromBond;
+            totalBonded -= fromBond;
+            totalRewardWeight -= fromBond;
+        }
+        if (fromUnbonding != 0) {
+            unbondingOf[sponsor] -= fromUnbonding;
+            totalUnbonding -= fromUnbonding;
+        }
+        uint256 amount = fromBond + fromUnbonding;
         totalSlashed += amount;
         insuranceVault += amount;
         _updateDebt(sponsor);
@@ -229,7 +306,8 @@ contract Eph8141PaymasterBond {
     }
 
     function accountedBalance() public view returns (uint256) {
-        return totalBonded + totalStaked + totalOperatorFeesAccrued + stakingRewardVault + insuranceVault;
+        return totalBonded + totalUnbonding + totalStaked + totalOperatorFeesAccrued + stakingRewardVault
+            + insuranceVault;
     }
 
     function contractBalance() public view returns (uint256) {
@@ -238,8 +316,8 @@ contract Eph8141PaymasterBond {
 
     function _charge(address payer, uint256 quoted) private returns (uint256 charged) {
         uint8 tier = stakedTier(payer);
-        if (tier >= 1 && priorityQuota[payer] > 0) {
-            priorityQuota[payer] -= 1;
+        if (tier >= 1 && priorityQuota(payer) > 0) {
+            _useQuota(payer);
             return 0;
         }
         uint256 discount = feeDiscountBps(payer);
@@ -254,12 +332,25 @@ contract Eph8141PaymasterBond {
         return 0;
     }
 
-    function _refreshQuota(address account) private {
+    /// @notice Zero-fee sponsorships left in the current QUOTA_PERIOD for the account's current tier.
+    ///         a per-period counter, never refilled by a stake.
+    function priorityQuota(address account) public view returns (uint256) {
         uint256 allowed = _quotaForTier(stakedTier(account));
-        if (allowed > priorityQuota[account]) {
-            priorityQuota[account] = allowed;
-            emit QuotaGranted(account, allowed);
+        uint256 used = quotaPeriodOf[account] == _quotaPeriod() ? quotaUsedInPeriod[account] : 0;
+        return allowed > used ? allowed - used : 0;
+    }
+
+    function _quotaPeriod() private view returns (uint256) {
+        return block.timestamp / QUOTA_PERIOD + 1;
+    }
+
+    function _useQuota(address account) private {
+        uint256 p = _quotaPeriod();
+        if (quotaPeriodOf[account] != p) {
+            quotaPeriodOf[account] = p;
+            quotaUsedInPeriod[account] = 0;
         }
+        quotaUsedInPeriod[account] += 1;
     }
 
     function _distribute(uint256 amount) private {

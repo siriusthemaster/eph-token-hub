@@ -51,8 +51,11 @@ contract GuardBondFixture is Test {
         internal
         returns (bytes32 id)
     {
-        bytes32 d = guard.attestationDigest(op, role, mandateId, epoch, aspRoot, ref);
-        id = guard.attestRelay(op, role, mandateId, epoch, aspRoot, ref, _sign(pk, d));
+        // the operator signs the state version it relied on (the latest one) and the relay time.
+        uint64 v = guard.stateVersion(mandateId);
+        uint64 t = uint64(block.timestamp);
+        bytes32 d = guard.attestationDigest(op, role, mandateId, epoch, aspRoot, ref, v, t);
+        id = guard.attestRelay(op, role, mandateId, epoch, aspRoot, ref, v, t, _sign(pk, d));
     }
 }
 
@@ -258,10 +261,11 @@ contract GuardBondTest is GuardBondFixture {
     }
 
     function test_forgedAttestationRejected() public {
-        bytes32 d = guard.attestationDigest(relayer, B.Role.MandateRelayer, MID, 1, ASP, keccak256("p1"));
+        uint64 t = uint64(block.timestamp);
+        bytes32 d = guard.attestationDigest(relayer, B.Role.MandateRelayer, MID, 1, ASP, keccak256("p1"), 0, t);
         bytes memory bad = _sign(proverPk, d);
         vm.expectRevert(B.BadSignature.selector);
-        guard.attestRelay(relayer, B.Role.MandateRelayer, MID, 1, ASP, keccak256("p1"), bad);
+        guard.attestRelay(relayer, B.Role.MandateRelayer, MID, 1, ASP, keccak256("p1"), 0, t, bad);
     }
 
     function test_slashHitsUnbondingCollateral() public {

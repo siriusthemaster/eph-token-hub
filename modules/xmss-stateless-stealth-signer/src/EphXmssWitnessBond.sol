@@ -18,7 +18,11 @@ pragma solidity 0.8.28;
 ///         is unchanged.
 ///
 ///         Holders who stake $EPH reach tiers at 2,000 / 10,000 / 100,000 $EPH and receive priority
-///         witness attestations (zero-fee quota) plus fee rebates.
+///         witness attestations (zero-fee quota, granted once per highest tier reached) plus fee rebates.
+///
+///         staker yield uses a reward index with per-staker debt (claimStakerYield pays only what
+///         accrued to the caller), and the witness pool is split by an equal-share index over the
+///         on-chain active witness set (no caller-chosen list).
 ///
 ///         Accounting invariant: token balance of this contract equals
 ///           totalBonded + totalUnbonding + totalStaked + totalStakeUnbonding + activeWitnessPool
@@ -38,6 +42,7 @@ contract EphXmssWitnessBond {
 
     uint256 public constant TIER1 = 2_000 ether;
     uint256 public constant TIER2 = 10_000 ether;
+    uint256 public constant ACC = 1e18;
 
     struct Unbond {
         uint256 amount;
@@ -67,6 +72,18 @@ contract EphXmssWitnessBond {
     mapping(address => uint256) public stakeOf;
     mapping(address => Unbond) public stakeUnbondOf;
     mapping(address => uint256) public priorityQuota;
+    /// @notice Highest tier whose quota was already granted.
+    mapping(address => uint256) public quotaTierGranted;
+
+    /// @notice Staker reward index.
+    uint256 public accYieldPerStake;
+    uint256 public undistributedStakerYield;
+    mapping(address => uint256) public stakerDebt;
+    mapping(address => uint256) public stakerAccrued;
+
+    /// @notice Equal-share witness index over the active set.
+    uint256 public accPerWitness;
+    mapping(address => uint256) public witnessDebt;
 
     /// keyId => scheme (0 = XMSS leaf, 1 = hypertree index) => leaf => witness => attestation
     mapping(bytes32 => mapping(uint8 => mapping(uint64 => mapping(address => Attestation)))) public attestationOf;
@@ -206,24 +223,48 @@ contract EphXmssWitnessBond {
         if (shouldBeActive && !activeWitness[w]) {
             activeWitness[w] = true;
             activeWitnessCount += 1;
+            witnessDebt[w] = accPerWitness;
         } else if (!shouldBeActive && activeWitness[w]) {
+            _settleWitness(w);
             activeWitness[w] = false;
             activeWitnessCount -= 1;
         }
+    }
+
+    /// @dev Move the witness's equal share accrued while active from activeWitnessPool to witnessClaimable.
+    function _settleWitness(address w) internal returns (uint256 owed) {
+        if (!activeWitness[w]) return 0;
+        owed = (accPerWitness - witnessDebt[w]) / ACC;
+        witnessDebt[w] = accPerWitness - ((accPerWitness - witnessDebt[w]) % ACC);
+        if (owed != 0) {
+            activeWitnessPool -= owed;
+            witnessClaimable[w] += owed;
+            totalWitnessClaimable += owed;
+        }
+    }
+
+    function pendingWitnessShare(address w) external view returns (uint256) {
+        uint256 owed = activeWitness[w] ? (accPerWitness - witnessDebt[w]) / ACC : 0;
+        return witnessClaimable[w] + owed;
     }
 
     // ------------------------------------------------------------------ staking
 
     function stake(uint256 amount) external nonReentrant {
         if (amount == 0) revert ZeroAmount();
-        _pull(msg.sender, amount);
-        uint256 before = tierOf(msg.sender);
+        _settleStaker(msg.sender);
         stakeOf[msg.sender] += amount;
         totalStaked += amount;
+        stakerDebt[msg.sender] = (stakeOf[msg.sender] * accYieldPerStake) / ACC;
+        // Yield that arrived while nobody was staked goes to the stake present now (never stranded).
+        _syncUndistributed();
         uint256 now_ = tierOf(msg.sender);
-        if (now_ > before) {
-            priorityQuota[msg.sender] += priorityQuotaForTier(now_) - priorityQuotaForTier(before);
+        uint256 granted = quotaTierGranted[msg.sender];
+        if (now_ > granted) {
+            priorityQuota[msg.sender] += priorityQuotaForTier(now_) - priorityQuotaForTier(granted);
+            quotaTierGranted[msg.sender] = now_;
         }
+        _pull(msg.sender, amount);
         emit Staked(msg.sender, amount, now_);
     }
 
@@ -231,7 +272,9 @@ contract EphXmssWitnessBond {
         if (amount == 0) revert ZeroAmount();
         if (stakeUnbondOf[msg.sender].amount != 0) revert UnbondPending();
         if (stakeOf[msg.sender] < amount) revert InsufficientBond();
+        _settleStaker(msg.sender);
         stakeOf[msg.sender] -= amount;
+        stakerDebt[msg.sender] = (stakeOf[msg.sender] * accYieldPerStake) / ACC;
         totalStaked -= amount;
         totalStakeUnbonding += amount;
         stakeUnbondOf[msg.sender] = Unbond(amount, block.timestamp + unbondDelay);
@@ -267,16 +310,18 @@ contract EphXmssWitnessBond {
         uint256 toInsurance = (charged * INSURANCE_BPS) / BPS;
         uint256 toStakers = charged - toWitnesses - toInsurance;
         activeWitnessPool += toWitnesses;
-        stakingRewardVault += toStakers;
+        // equal share for every witness active now; floor dust stays in activeWitnessPool
+        if (toWitnesses != 0) accPerWitness += (toWitnesses * ACC) / activeWitnessCount;
+        _distributeToStakers(toStakers);
         insuranceVault += toInsurance;
         totalFeesSettled += charged;
         emit AttestationFeeSettled(msg.sender, charged, toWitnesses, toStakers, toInsurance, priority);
     }
 
-    /// @notice Active witness pulls its equal share of the active witness pool.
-    /// @dev Share is computed against the pool snapshot at claim time divided by current active count.
+    /// @notice Witness pulls its equal share of every fee paid while it was active. A witness that
+    ///         left the active set keeps the share it earned before leaving.
     function claimWitnessShare() external nonReentrant returns (uint256 amount) {
-        if (!activeWitness[msg.sender]) revert InactiveWitness();
+        _settleWitness(msg.sender);
         amount = witnessClaimable[msg.sender];
         if (amount == 0) revert ZeroAmount();
         witnessClaimable[msg.sender] = 0;
@@ -285,35 +330,56 @@ contract EphXmssWitnessBond {
         emit WitnessFeesClaimed(msg.sender, amount);
     }
 
-    /// @notice Distribute the active witness pool equally to a provided list of active witnesses.
+    /// @notice Settle the listed witnesses' index shares into witnessClaimable. Any caller and any list:
+    ///         each witness only ever receives its own equal share.
     function distributeWitnessPool(address[] calldata witnesses) external nonReentrant returns (uint256 distributed) {
         uint256 n = witnesses.length;
-        if (n == 0 || activeWitnessPool == 0) revert ZeroAmount();
-        uint256 pool = activeWitnessPool;
-        uint256 each = pool / n;
-        if (each == 0) revert ZeroAmount();
+        if (n == 0) revert ZeroAmount();
         for (uint256 i = 0; i < n; i++) {
-            if (!activeWitness[witnesses[i]]) revert InactiveWitness();
-            for (uint256 j = 0; j < i; j++) {
-                if (witnesses[j] == witnesses[i]) revert InactiveWitness();
-            }
-            witnessClaimable[witnesses[i]] += each;
-            distributed += each;
+            distributed += _settleWitness(witnesses[i]);
         }
-        totalWitnessClaimable += distributed;
-        // remainder stays in the pool for the next distribution
-        activeWitnessPool -= distributed;
     }
 
-    /// @notice Staker claims pro-rata share of stakingRewardVault against total stake.
+    /// @notice Staker claims the yield accrued to its own stake.
     function claimStakerYield() external nonReentrant returns (uint256 amount) {
-        uint256 s = stakeOf[msg.sender];
-        if (s == 0 || totalStaked == 0) revert NothingStaked();
-        amount = (stakingRewardVault * s) / totalStaked;
+        if (stakeOf[msg.sender] == 0 && stakerAccrued[msg.sender] == 0) revert NothingStaked();
+        _settleStaker(msg.sender);
+        amount = stakerAccrued[msg.sender];
         if (amount == 0) revert ZeroAmount();
+        stakerAccrued[msg.sender] = 0;
         stakingRewardVault -= amount;
         _push(msg.sender, amount);
         emit StakerYieldClaimed(msg.sender, amount);
+    }
+
+    function pendingStakerYield(address holder) external view returns (uint256) {
+        uint256 accumulated = (stakeOf[holder] * accYieldPerStake) / ACC;
+        uint256 debt = stakerDebt[holder];
+        return stakerAccrued[holder] + (accumulated > debt ? accumulated - debt : 0);
+    }
+
+    function _distributeToStakers(uint256 amount) internal {
+        if (amount == 0) return;
+        stakingRewardVault += amount;
+        if (totalStaked == 0) {
+            undistributedStakerYield += amount;
+            return;
+        }
+        accYieldPerStake += (amount * ACC) / totalStaked;
+    }
+
+    function _syncUndistributed() internal {
+        if (totalStaked == 0 || undistributedStakerYield == 0) return;
+        uint256 pool = undistributedStakerYield;
+        undistributedStakerYield = 0;
+        accYieldPerStake += (pool * ACC) / totalStaked;
+    }
+
+    function _settleStaker(address holder) internal {
+        uint256 accumulated = (stakeOf[holder] * accYieldPerStake) / ACC;
+        uint256 debt = stakerDebt[holder];
+        if (accumulated > debt) stakerAccrued[holder] += accumulated - debt;
+        stakerDebt[holder] = accumulated;
     }
 
     // ------------------------------------------------------------------ attestations and slashing
@@ -375,8 +441,8 @@ contract EphXmssWitnessBond {
 
         uint256 collateral = bondOf[witness] + unbondOf[witness].amount;
         if (collateral == 0) revert InsufficientBond();
+        // a share that rounds to zero is not escalated to the whole collateral.
         slashed = (collateral * slashBps) / BPS;
-        if (slashed == 0) slashed = collateral;
 
         uint256 fromBond = slashed > bondOf[witness] ? bondOf[witness] : slashed;
         bondOf[witness] -= fromBond;

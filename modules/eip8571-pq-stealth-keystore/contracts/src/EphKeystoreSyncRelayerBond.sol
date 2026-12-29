@@ -125,6 +125,8 @@ contract EphKeystoreSyncRelayerBond {
     uint256 public totalPendingStakeWithdrawals;
     uint256 public insuranceVaultBalance;
     uint256 public totalRebated;
+    /// @notice Sum of declared priority tips. The relayer is the payer and the payee of its own tip,
+    ///         so no tokens move for it.
     uint256 public totalPriorityPaid;
 
     uint256 public baseFee = MIN_BASE_FEE;
@@ -400,9 +402,10 @@ contract EphKeystoreSyncRelayerBond {
         totalRebated += rebate;
         totalPriorityPaid += q.priorityFee;
 
-        _pull(msg.sender, fee);
+        // the priority fee is a tip to the relaying msg.sender, who is also the payer, so
+        // it is checked against maxFee and recorded in totalPriorityPaid but not moved on chain.
+        if (charged != 0) _pull(msg.sender, charged);
         _fundRewards(charged);
-        if (q.priorityFee != 0) _push(msg.sender, q.priorityFee);
         emit EpochMirrored(
             q.account, q.epoch, msg.sender, q.l1Block, q.metaCommitment, charged, rebate, q.priorityFee, tier, usedQuota
         );

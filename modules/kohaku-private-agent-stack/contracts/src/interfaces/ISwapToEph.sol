@@ -9,6 +9,10 @@ pragma solidity 0.8.28;
 ///      msg.value with assetIn == address(0)). The hook must deliver $EPH to msg.sender (the hub).
 ///      The hub measures the $EPH balance delta itself and enforces minEphOut, so a faulty or
 ///      malicious hook can only cause a revert, never a mis-accounting.
+///      The hook must not trust amountIn: it must measure its own assetIn balance delta (or
+///      msg.value) and only pay out against what it actually received. The hub rejects EOAs and
+///      EIP-7702 delegated EOAs as assetIn, but an arbitrary ERC-20 can still misreport transfers;
+///      a production hook should also allowlist the assets it accepts.
 interface ISwapToEph {
     function swapToEph(address assetIn, uint256 amountIn, uint256 minEphOut) external payable returns (uint256 ephOut);
 }

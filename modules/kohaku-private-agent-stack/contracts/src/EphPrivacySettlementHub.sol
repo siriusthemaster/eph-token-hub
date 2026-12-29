@@ -17,7 +17,12 @@ import {ISwapToEph} from "./interfaces/ISwapToEph.sol";
 ///         through an ISwapToEph hook, which buys $EPH and distributes it.
 ///
 ///         Wallets, dApps and agent swarms that stake $EPH unlock stakedTier discounts, a
-///         priorityQuota of zero-fee settlements, and a priority inclusion tier.
+///         per-period priorityQuota of zero-fee settlements, and a priority inclusion tier.
+///
+///         liveness slashing only touches active bond (never collateral that is unbonding), and
+///         every bond resets lastSeen. A rotated operatorSigner stays accountable for equivocation for
+///         UNBOND_DELAY after its rotation. Token targets whose code is an EIP-7702 delegation
+///         designator (0xef0100) are treated as EOAs and rejected.
 ///
 ///         Accounting invariant: the hub's $EPH balance equals
 ///           totalBonded + totalUnbonding + totalStaked + totalStakeUnbonding
@@ -30,6 +35,7 @@ contract EphPrivacySettlementHub {
     uint256 public constant INSURANCE_RESERVE_BPS = 1_000;
     uint256 public constant SLASH_INSURANCE_BPS = 5_000;
     uint256 public constant ACC = 1e18;
+    uint256 public constant QUOTA_PERIOD = 1 days;
 
     uint256 public constant TIER1_STAKE = 100 ether;
     uint256 public constant TIER2_STAKE = 1_000 ether;
@@ -65,6 +71,8 @@ contract EphPrivacySettlementHub {
     mapping(Role => mapping(address => Unbond)) public unbondOf;
     mapping(Role => mapping(address => uint256)) public lastSeen;
     mapping(Role => mapping(address => address)) public operatorSigner;
+    /// @notice Time a former signer was rotated out (0 = never a former signer).
+    mapping(Role => mapping(address => mapping(address => uint256))) public signerRetiredAt;
     mapping(Role => mapping(address => mapping(uint256 => bool))) public slotSlashed;
     mapping(address => uint256) public rewardsOf;
     /// @notice Withdrawable $EPH from completed unbonds and reporter bounties.
@@ -74,7 +82,9 @@ contract EphPrivacySettlementHub {
     mapping(address => Unbond) public stakeUnbondOf;
     mapping(address => uint256) public rewardDebt;
     mapping(address => uint256) public accruedStakingRewards;
-    mapping(address => uint256) public priorityQuota;
+    /// @notice Priority quota bookkeeping: period index + 1 of the last use, and uses in that period.
+    mapping(address => uint256) public quotaPeriodOf;
+    mapping(address => uint256) public quotaUsedInPeriod;
 
     uint256 public totalBonded;
     uint256 public totalUnbonding;
@@ -188,16 +198,21 @@ contract EphPrivacySettlementHub {
         bondOf[role][msg.sender] = newBond;
         totalBonded += amount;
         totalRewardWeight += amount;
-        if (signer != address(0)) operatorSigner[role][msg.sender] = signer;
-        if (lastSeen[role][msg.sender] == 0) lastSeen[role][msg.sender] = block.timestamp;
+        address current = operatorSigner[role][msg.sender];
+        if (signer != address(0) && signer != current) {
+            if (current != address(0)) signerRetiredAt[role][msg.sender][current] = block.timestamp;
+            signerRetiredAt[role][msg.sender][signer] = 0;
+            operatorSigner[role][msg.sender] = signer;
+        }
+        // a bond is proof of presence; a stale lastSeen never slashes a fresh bond.
+        lastSeen[role][msg.sender] = block.timestamp;
         _syncUndistributed();
         _updateDebt(msg.sender);
-        _refreshQuota(msg.sender);
         emit Bonded(role, msg.sender, amount, newBond);
     }
 
     function heartbeat(Role role) external nonReentrant {
-        if (bondOf[role][msg.sender] == 0) revert NotActive();
+        if (bondOf[role][msg.sender] == 0 && unbondOf[role][msg.sender].amount == 0) revert NotActive();
         lastSeen[role][msg.sender] = block.timestamp;
         emit Heartbeat(role, msg.sender, block.timestamp);
     }
@@ -240,7 +255,6 @@ contract EphPrivacySettlementHub {
         totalRewardWeight += amount;
         _syncUndistributed();
         _updateDebt(msg.sender);
-        _refreshQuota(msg.sender);
         emit Staked(msg.sender, amount, stakeOf[msg.sender]);
     }
 
@@ -322,8 +336,8 @@ contract EphPrivacySettlementHub {
     /// @dev quoted is already held by the hub. Refund the unused discount or quota back to the payer in $EPH.
     function _applyPayerTerms(address payer, uint256 quoted) private returns (uint256 charged) {
         uint8 tier = stakedTier(payer);
-        if (tier >= 1 && priorityQuota[payer] > 0) {
-            priorityQuota[payer] -= 1;
+        if (tier >= 1 && priorityQuota(payer) > 0) {
+            _useQuota(payer);
             charged = 0;
         } else {
             uint256 discount = feeDiscountBps(payer);
@@ -404,11 +418,13 @@ contract EphPrivacySettlementHub {
 
     // ---------------------------------------------------------------- slashing
 
+    /// @notice Liveness slash of the active bond only. Unbonding collateral is not liveness slashable
+    ///         (it stays fraud slashable).
     function slashLiveness(Role role, address operator) external nonReentrant returns (uint256 slashed) {
         uint256 seen = lastSeen[role][operator];
         if (seen == 0 || block.timestamp <= seen + LIVENESS_WINDOW) revert StillLive();
         lastSeen[role][operator] = block.timestamp;
-        slashed = _slash(role, operator, LIVENESS_SLASH_BPS, msg.sender, "liveness");
+        slashed = _slash(role, operator, LIVENESS_SLASH_BPS, msg.sender, "liveness", false);
         if (slashed == 0) revert NotActive();
     }
 
@@ -424,13 +440,23 @@ contract EphPrivacySettlementHub {
     ) external nonReentrant returns (uint256 slashed) {
         if (statementA == statementB) revert BadEvidence();
         if (slotSlashed[role][operator][slot]) revert AlreadySlashed();
-        address signer = operatorSigner[role][operator];
-        if (signer == address(0)) revert BadEvidence();
-        if (_recover(_evidenceDigest(role, operator, slot, statementA), sigA) != signer) revert BadEvidence();
-        if (_recover(_evidenceDigest(role, operator, slot, statementB), sigB) != signer) revert BadEvidence();
+        if (!_isAccountableSigner(role, operator, _recover(_evidenceDigest(role, operator, slot, statementA), sigA))) {
+            revert BadEvidence();
+        }
+        if (!_isAccountableSigner(role, operator, _recover(_evidenceDigest(role, operator, slot, statementB), sigB))) {
+            revert BadEvidence();
+        }
         slotSlashed[role][operator][slot] = true;
         if (reporter == address(0)) reporter = msg.sender;
-        slashed = _slash(role, operator, FRAUD_SLASH_BPS, reporter, "equivocation");
+        slashed = _slash(role, operator, FRAUD_SLASH_BPS, reporter, "equivocation", true);
+    }
+
+    /// @notice The current signer, or a former signer rotated out at most UNBOND_DELAY ago.
+    function _isAccountableSigner(Role role, address operator, address signer) private view returns (bool) {
+        if (signer == address(0)) return false;
+        if (signer == operatorSigner[role][operator]) return true;
+        uint256 retired = signerRetiredAt[role][operator][signer];
+        return retired != 0 && block.timestamp <= retired + UNBOND_DELAY;
     }
 
     function evidenceDigest(Role role, address operator, uint256 slot, bytes32 statement) external view returns (bytes32) {
@@ -450,15 +476,15 @@ contract EphPrivacySettlementHub {
     {
         if (msg.sender != SLASHER) revert NotSlasher();
         if (slashBps > FRAUD_SLASH_BPS) revert BadParameter();
-        slashed = _slash(role, operator, slashBps, reporter == address(0) ? msg.sender : reporter, "authority");
+        slashed = _slash(role, operator, slashBps, reporter == address(0) ? msg.sender : reporter, "authority", true);
     }
 
-    function _slash(Role role, address operator, uint256 slashBps, address reporter, bytes32 reason)
+    function _slash(Role role, address operator, uint256 slashBps, address reporter, bytes32 reason, bool includeExiting)
         private
         returns (uint256 slashed)
     {
         uint256 active = bondOf[role][operator];
-        uint256 exiting = unbondOf[role][operator].amount;
+        uint256 exiting = includeExiting ? unbondOf[role][operator].amount : 0;
         uint256 base = active + exiting;
         slashed = (base * slashBps) / BPS;
         if (slashed == 0) return 0;
@@ -572,12 +598,25 @@ contract EphPrivacySettlementHub {
         return 0;
     }
 
-    function _refreshQuota(address account) private {
+    /// @notice Zero-fee settlements left in the current QUOTA_PERIOD for the account's current tier.
+    ///         a per-period counter, never refilled by a stake or bond.
+    function priorityQuota(address account) public view returns (uint256) {
         uint256 allowed = _quotaForTier(stakedTier(account));
-        if (allowed > priorityQuota[account]) {
-            priorityQuota[account] = allowed;
-            emit QuotaGranted(account, allowed);
+        uint256 used = quotaPeriodOf[account] == _quotaPeriod() ? quotaUsedInPeriod[account] : 0;
+        return allowed > used ? allowed - used : 0;
+    }
+
+    function _quotaPeriod() private view returns (uint256) {
+        return block.timestamp / QUOTA_PERIOD + 1;
+    }
+
+    function _useQuota(address account) private {
+        uint256 p = _quotaPeriod();
+        if (quotaPeriodOf[account] != p) {
+            quotaPeriodOf[account] = p;
+            quotaUsedInPeriod[account] = 0;
         }
+        quotaUsedInPeriod[account] += 1;
     }
 
     // ---------------------------------------------------------------- token helpers
@@ -605,10 +644,23 @@ contract EphPrivacySettlementHub {
     }
 
     function _call(address target, bytes memory data) private {
-        if (target.code.length == 0) revert TransferFailed();
+        // an EIP-7702 delegated EOA has code 0xef0100 || delegate (23 bytes). It is an EOA,
+        // not a token, and a delegate with an empty fallback would make any call "succeed".
+        if (target.code.length == 0 || _isDelegatedEoa(target)) revert TransferFailed();
         (bool ok, bytes memory ret) = target.call(data);
         if (!ok) revert TransferFailed();
         if (ret.length != 0 && !(ret.length >= 32 && abi.decode(ret, (bool)))) revert TransferFailed();
+    }
+
+    function _isDelegatedEoa(address target) private view returns (bool) {
+        if (target.code.length != 23) return false;
+        bytes3 prefix;
+        assembly ("memory-safe") {
+            let ptr := mload(0x40)
+            extcodecopy(target, ptr, 0, 3)
+            prefix := mload(ptr)
+        }
+        return prefix == bytes3(0xef0100);
     }
 
     function _recover(bytes32 digest, bytes calldata sig) private pure returns (address) {

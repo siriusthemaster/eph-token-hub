@@ -75,6 +75,9 @@ contract EphEconomicLayerUnitTest is EphLayerBase {
         router.routeEphFees(3_000 ether, EphFeeRouter.FeeSource.PIR_QUERY); // 50% = 1500 to stakers
         vm.prank(payer);
         router.routeEthFees{value: 3 ether}(EphFeeRouter.FeeSource.STEALTH_SWEEP); // 1.5 ETH to stakers
+        (uint256 aEth0, uint256 aEph0) = staking.earned(alice);
+        assertEq(aEth0 + aEph0, 0, "nothing is paid in the notify block");
+        vm.warp(block.timestamp + staking.REWARD_DURATION()); // rewards stream over 7 days
 
         (uint256 aEth, uint256 aEph) = staking.earned(alice);
         (uint256 bEth, uint256 bEph) = staking.earned(bob);
@@ -100,13 +103,19 @@ contract EphEconomicLayerUnitTest is EphLayerBase {
         staking.claimRewards();
     }
 
+    /// rewards that arrive before any stake are streamed to the stakers that then stay,
+    /// not paid in one block to whoever stakes first.
     function test_RewardsBeforeAnyStakeGoToFirstStaker() public {
         vm.prank(governance);
         staking.notifyEthReward{value: 1 ether}();
         assertEq(staking.undistributedEth(), 1 ether);
         vm.prank(alice);
         staking.stake(100 ether, EphFeeYieldStakingVault.LockTier.FLEXIBLE);
+        assertEq(staking.undistributedEth(), 0);
         (uint256 ethReward,) = staking.earned(alice);
+        assertEq(ethReward, 0);
+        vm.warp(block.timestamp + staking.REWARD_DURATION()); // rewards stream over 7 days
+        (ethReward,) = staking.earned(alice);
         assertApproxEqAbs(ethReward, 1 ether, 1e6);
     }
 
@@ -199,6 +208,7 @@ contract EphEconomicLayerUnitTest is EphLayerBase {
         vm.prank(payer);
         router.routeEphFees(10_000 ether, EphFeeRouter.FeeSource.INNOCENCE_PROOF);
         assertEq(router.operatorPoolEph(), 4_000 ether);
+        vm.warp(block.timestamp + staking.REWARD_DURATION()); // rewards stream over 7 days
         (, uint256 ephReward) = staking.earned(alice);
         assertApproxEqAbs(ephReward, 5_000 ether, 1e6);
         assertEq(insurance.totalFeeReserveEPH(), 1_000 ether);
@@ -211,6 +221,7 @@ contract EphEconomicLayerUnitTest is EphLayerBase {
         vm.prank(payer);
         router.routeEthFees{value: 10 ether}(EphFeeRouter.FeeSource.STEALTH_SWEEP);
         assertEq(router.operatorPoolEth(), 4 ether);
+        vm.warp(block.timestamp + staking.REWARD_DURATION()); // rewards stream over 7 days
         (uint256 ethReward,) = staking.earned(alice);
         assertApproxEqAbs(ethReward, 5 ether, 1e6);
         assertEq(address(insurance).balance, 1 ether);
@@ -240,6 +251,9 @@ contract EphEconomicLayerUnitTest is EphLayerBase {
 
         vm.prank(alice);
         staking.stake(2_000 ether, EphFeeYieldStakingVault.LockTier.FLEXIBLE);
+        (net, d, t) = oracle.quoteFee(alice, 1 ether);
+        assertEq(t, 0, "FLEXIBLE stake has a 7 day tier warm-up");
+        vm.warp(block.timestamp + staking.TIER_WARMUP());
         (net, d, t) = oracle.quoteFee(alice, 1 ether);
         assertEq(t, 1);
         assertEq(d, 2_500);

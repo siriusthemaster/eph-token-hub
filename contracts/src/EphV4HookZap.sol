@@ -28,6 +28,9 @@ contract EphV4HookZap is IUnlockCallbackV4, ReentrancyGuard {
     ///         Slippage protection is strictly enforced by minEphOut.
     uint160 public constant MIN_SQRT_PRICE_PLUS_ONE = 4295128740;
 
+    /// @notice Canonical Ethereum mainnet Uniswap v4 $EPH hook address pinned in PoolKey.
+    address public constant CANONICAL_EPH_HOOK = 0xb7424b2d72ad941763B198D13A3eB07FC0E768cc;
+
     IPoolManagerV4 public immutable poolManager;
     IERC20 public immutable ephToken;
     EphFeeYieldStakingVault public immutable stakingVault;
@@ -65,6 +68,7 @@ contract EphV4HookZap is IUnlockCallbackV4, ReentrancyGuard {
     error ZeroAmount();
     error ZeroMinOut();
     error InvalidPoolKey();
+    error InvalidHookAddress(address provided, address expected);
     error DeadlineExpired(uint256 deadline, uint256 currentTimestamp);
     error NotPoolManager();
     error UnlockNotInProgress();
@@ -74,6 +78,7 @@ contract EphV4HookZap is IUnlockCallbackV4, ReentrancyGuard {
     error InsufficientOutput(uint256 actualOut, uint256 minOut);
     error EthRefundFailed();
     error DirectEthNotAccepted();
+    error TakeDeltaMismatch(uint256 received, uint256 expected);
 
     constructor(
         IPoolManagerV4 poolManager_,
@@ -91,6 +96,7 @@ contract EphV4HookZap is IUnlockCallbackV4, ReentrancyGuard {
             revert InvalidPoolKey();
         }
         if (key_.tickSpacing <= 0) revert InvalidPoolKey();
+        if (key_.hooks != CANONICAL_EPH_HOOK) revert InvalidHookAddress(key_.hooks, CANONICAL_EPH_HOOK);
 
         poolManager = poolManager_;
         ephToken = ephToken_;
@@ -216,7 +222,17 @@ contract EphV4HookZap is IUnlockCallbackV4, ReentrancyGuard {
         uint256 paid = poolManager.settle{value: ethOwed}();
         if (paid != ethOwed) revert ExcessiveEthOwed(paid, ethOwed);
 
+        // verify the take by balance delta so a short delivery can never be
+        // topped up from $EPH that happens to sit in the zap.
+        // Strict equality on a balance delta: any reentrant balance change makes this revert,
+        // and the only caller is the immutable PoolManager, so slither's stale balance read is
+        // intended here.
+        // slither-disable-start reentrancy-balance
+        uint256 ephBefore = ephToken.balanceOf(address(this));
         poolManager.take(currency1, address(this), ephExpected);
+        uint256 ephReceived = ephToken.balanceOf(address(this)) - ephBefore;
+        if (ephReceived != ephExpected) revert TakeDeltaMismatch(ephReceived, ephExpected);
+        // slither-disable-end reentrancy-balance
         return abi.encode(ephExpected, ethOwed);
     }
 

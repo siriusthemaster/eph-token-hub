@@ -187,8 +187,13 @@ contract EphEconomicLayerInvariantTest is StdInvariant, EphLayerBase {
         assertEq(eph.balanceOf(address(bonds)), bonds.totalBonded());
         assertGe(
             eph.balanceOf(address(staking)),
-            staking.totalStaked() + staking.reservedEphRewards() + staking.undistributedEph()
+            // reservedEphRewards = notified minus claimed, and already includes undistributedEph.
+            staking.totalStaked() + staking.reservedEphRewards()
         );
+        assertGe(staking.reservedEphRewards(), staking.undistributedEph());
+        assertGe(address(staking).balance, staking.reservedEthRewards());
+        assertEq(staking.reservedEthRewards(), staking.totalEthRewardsNotified() - staking.totalEthRewardsClaimed());
+        assertEq(staking.reservedEphRewards(), staking.totalEphRewardsNotified() - staking.totalEphRewardsClaimed());
         assertEq(
             eph.balanceOf(address(insurance)),
             insurance.totalSlashedEPH() + insurance.totalFeeReserveEPH() - insurance.totalClaimsPaid()
@@ -240,6 +245,24 @@ contract EphEconomicLayerInvariantTest is StdInvariant, EphLayerBase {
                     assertEq(bonds.unbondAvailableAt(actors[i], r), 0);
                 }
             }
+        }
+    }
+
+    /// @notice tier inputs never exceed what the user really has staked or bonded, and
+    ///         the per-asset reward stream never promises more than is reserved.
+    function invariant_TierInputsBoundedAndStreamsCovered() public view {
+        address[3] memory actors = [alice, bob, carol];
+        for (uint256 i = 0; i < 3; i++) {
+            assertLe(staking.tierStakeOf(actors[i]), staking.totalStakedOf(actors[i]));
+            assertLe(bonds.activeBondedOf(actors[i]), bonds.totalBondedOf(actors[i]));
+        }
+        (uint256 rate, uint64 finish,,) = staking.ethStream();
+        if (finish > block.timestamp) {
+            assertLe(rate * (finish - block.timestamp) / 1e27, staking.reservedEthRewards());
+        }
+        (rate, finish,,) = staking.ephStream();
+        if (finish > block.timestamp) {
+            assertLe(rate * (finish - block.timestamp) / 1e27, staking.reservedEphRewards());
         }
     }
 }

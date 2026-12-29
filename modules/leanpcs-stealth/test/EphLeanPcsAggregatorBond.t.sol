@@ -28,6 +28,15 @@ contract EphLeanPcsAggregatorBondTest is Test {
         }
     }
 
+    /// @dev tiers count stake, bond and unbonding bond only, so holders stake to reach a tier.
+    function _mintAndStake(address who, uint256 amount) internal {
+        eph.mint(who, amount);
+        vm.startPrank(who);
+        eph.approve(address(bond), type(uint256).max);
+        bond.stake(amount);
+        vm.stopPrank();
+    }
+
     function _register(address op, EphLeanPcsAggregatorBond.Role role, uint256 amount) internal {
         vm.prank(op);
         bond.registerOperator(role, amount);
@@ -122,16 +131,19 @@ contract EphLeanPcsAggregatorBondTest is Test {
         address b = address(0xB2);
         address c = address(0xC3);
         address d = address(0xD4);
-        eph.mint(b, 2_000 ether);
-        eph.mint(c, 10_000 ether);
-        eph.mint(d, 100_000 ether);
+        _mintAndStake(b, 2_000 ether);
+        _mintAndStake(c, 10_000 ether);
+        _mintAndStake(d, 100_000 ether);
+        // a live wallet balance does not count
+        eph.mint(a, 100_000 ether);
         assertEq(bond.priorityTier(a), 0);
         assertEq(bond.priorityTier(b), 1);
         assertEq(bond.priorityTier(c), 2);
         assertEq(bond.priorityTier(d), 3);
         (uint8 tier, uint256 quota, uint256 discount) = bond.quotaOracle(c);
         assertEq(tier, 2);
-        assertEq(quota, 0);
+        // per-period quota: available at once, no refresh needed, and no refill
+        assertEq(quota, 64);
         assertEq(discount, 2_500);
         assertEq(bond.refreshQuota(c), 64);
         (, quota,) = bond.quotaOracle(c);
@@ -140,10 +152,7 @@ contract EphLeanPcsAggregatorBondTest is Test {
 
     function test_priorityQuotaMakesAggregationFree() public {
         _register(aggregator, EphLeanPcsAggregatorBond.Role.Aggregator, 1_000 ether);
-        eph.mint(user, 2_000 ether);
-        vm.prank(user);
-        eph.approve(address(bond), type(uint256).max);
-        bond.refreshQuota(user);
+        _mintAndStake(user, 2_000 ether);
         assertEq(bond.priorityQuota(user), 8);
         uint256 before = eph.balanceOf(user);
         vm.prank(user);
@@ -155,10 +164,7 @@ contract EphLeanPcsAggregatorBondTest is Test {
 
     function test_tierDiscountAfterQuotaSpent() public {
         _register(aggregator, EphLeanPcsAggregatorBond.Role.Aggregator, 1_000 ether);
-        eph.mint(user, 10_000 ether);
-        vm.prank(user);
-        eph.approve(address(bond), type(uint256).max);
-        bond.refreshQuota(user);
+        _mintAndStake(user, 10_000 ether);
         for (uint256 i = 0; i < 64; i++) {
             vm.prank(user);
             bond.routeFee(aggregator, 100 ether);
@@ -242,7 +248,7 @@ contract EphLeanPcsAggregatorBondTest is Test {
     function testFuzz_tierThresholds(uint96 holding) public {
         holding = uint96(bound(holding, 0, 1_000_000 ether));
         address who = address(0x1234);
-        if (holding != 0) eph.mint(who, holding);
+        if (holding != 0) _mintAndStake(who, holding);
         uint8 tier = bond.priorityTier(who);
         if (holding >= 100_000 ether) assertEq(tier, 3);
         else if (holding >= 10_000 ether) assertEq(tier, 2);

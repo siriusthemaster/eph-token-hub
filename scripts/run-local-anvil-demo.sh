@@ -2,7 +2,7 @@
 # 1-command local Anvil demo for the zero burn $EPH economic layer.
 # Starts a local Anvil node (chainId 31337), deploys MockEPH plus the 5 contracts,
 # seeds the demo wallet and a fee inflow, and prints the deployed addresses.
-# Local only: never broadcasts to a public network.
+# never broadcasts to a public network.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

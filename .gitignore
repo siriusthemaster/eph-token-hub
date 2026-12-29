@@ -5,3 +5,4 @@ app/node_modules/
 app/dist/
 broadcast/
 anvil-demo.log
+deployments/*.json

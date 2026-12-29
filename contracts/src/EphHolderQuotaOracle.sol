@@ -2,17 +2,21 @@
 pragma solidity 0.8.28;
 
 interface IStakingTotal {
-    function totalStakedOf(address user) external view returns (uint256);
+    function tierStakeOf(address user) external view returns (uint256);
 }
 
 interface IBondTotal {
-    function totalBondedOf(address user) external view returns (uint256);
+    function activeBondedOf(address user) external view returns (uint256);
 }
 
 /// @title EphHolderQuotaOracle
 /// @notice Pillar 3 of the zero burn $EPH economic layer: hold-to-use priority lanes,
 ///         fee discounts and daily PIR query quotas.
 /// @dev Tier input is staked $EPH plus bonded $EPH, so both holders and operators count.
+///      only stake that cannot leave in the same block
+///      counts. Locked stake counts at once, FLEXIBLE stake only after the vault's warm-up,
+///      and only the active bond (pending unbond is excluded). One balance can no longer be
+///      flash-staked or recycled across addresses for a tier.
 ///      Tier 0 Standard: 0 EPH, 0% discount, 50 PIR/day, standard inclusion.
 ///      Tier 1 Builder: >= 2,000 EPH, 25% discount, 500 PIR/day, priority lane.
 ///      Tier 2 Wallet: >= 10,000 EPH, 60% discount, 5,000 PIR/day, high-priority FOCIL/8141 lane.
@@ -33,9 +37,9 @@ contract EphHolderQuotaOracle {
         bondRegistry = IBondTotal(bondRegistry_);
     }
 
-    /// @notice Staked plus bonded $EPH counted toward the holder tier.
+    /// @notice Tier-eligible staked plus active bonded $EPH counted toward the holder tier.
     function holderScore(address user) public view returns (uint256) {
-        return stakingVault.totalStakedOf(user) + bondRegistry.totalBondedOf(user);
+        return stakingVault.tierStakeOf(user) + bondRegistry.activeBondedOf(user);
     }
 
     function tierOf(address user) public view returns (uint8) {

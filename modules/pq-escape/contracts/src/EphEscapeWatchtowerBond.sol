@@ -26,10 +26,15 @@ interface IEscapeHatchView {
 ///      bond goes to the challenger and the insurance reserve.
 ///   2. 40 / 50 / 10 fee split. Each rescue fee is split 40% to the watchtower that delivered it,
 ///      50% to $EPH stakers pro rata, and 10% to the insurance reserve.
-///   3. Holder priority quotas. Four tiers by $EPH balance (0 / 2,000 / 10,000 / 100,000) grant
-///      0 / 2 / 5 / 20 fee-free emergency-lane rescues per period.
+///   3. Holder priority quotas. Four tiers by staked $EPH (0 / 2,000 / 10,000 / 100,000) grant
+///      0 / 2 / 5 / 20 fee-free emergency-lane rescues per period. The live wallet balance is not
+///      counted.
 ///   4. Insurance reserve. Receives 10% of fees and half of every slash, and pays out only to a
 ///      recorded recovery destination of an account whose escape completed.
+///
+/// when the account or the payer of a job reports the miss, the challenger share goes to the
+/// insurance reserve. A completed rescue pays the watchtower share only if that watchtower's
+/// commit is on the hatch (or was noted with noteCommit); otherwise it goes to the insurance reserve.
 ///
 /// No function reduces token supply, and no tokens are sent to an unspendable address.
 /// The contract has no owner.
@@ -264,9 +269,9 @@ contract EphEscapeWatchtowerBond {
     // Holder tiers and emergency-lane quotas
     // ---------------------------------------------------------------------------------------
 
-    /// @notice Tier of a holder by $EPH wallet balance plus stake: 0, 1, 2 or 3.
+    /// @notice Tier of a holder by staked $EPH (7 day unbonding): 0, 1, 2 or 3.
     function tierOf(address holder) public view returns (uint8) {
-        uint256 bal = EPH.balanceOf(holder) + stakes[holder].amount;
+        uint256 bal = stakes[holder].amount;
         if (bal >= TIER3_MIN) return 3;
         if (bal >= TIER2_MIN) return 2;
         if (bal >= TIER1_MIN) return 1;
@@ -372,6 +377,12 @@ contract EphEscapeWatchtowerBond {
         uint256 toStakers = fee - toWatchtower - toInsurance;
         escrowedFees -= fee;
 
+        // a watchtower that never committed did not deliver (the account escaped itself).
+        if (toWatchtower != 0 && !_committed(j)) {
+            toInsurance += toWatchtower;
+            toWatchtower = 0;
+        }
+
         if (toStakers != 0) {
             if (totalStaked == 0) {
                 // No stakers yet: the staker share is held by the insurance reserve, never destroyed.
@@ -410,7 +421,9 @@ contract EphEscapeWatchtowerBond {
         totalBonded -= slashed;
         if (w.bond < MIN_BOND) w.jailed = true;
 
-        uint256 toChallenger = (slashed * SLASH_CHALLENGER_BPS) / BPS;
+        // the account and the payer control delivery data, so they never earn the bounty.
+        bool interested = msg.sender == j.account || msg.sender == j.payer;
+        uint256 toChallenger = interested ? 0 : (slashed * SLASH_CHALLENGER_BPS) / BPS;
         uint256 toInsurance = slashed - toChallenger;
         insuranceReserve += toInsurance;
         totalInsuranceInflow += toInsurance;
@@ -460,6 +473,12 @@ contract EphEscapeWatchtowerBond {
     function accountedBalance() external view returns (uint256) {
         return totalBonded + totalPendingWatchtowerWithdrawals + totalStaked + totalPendingStakeWithdrawals
             + stakingRewardsBalance + insuranceReserve + escrowedFees;
+    }
+
+    function _committed(Job storage j) internal view returns (bool) {
+        if (j.commitBlock != 0) return true;
+        (, uint64 cb) = HATCH.pendingCommits(j.account, j.watchtower);
+        return cb != 0;
     }
 
     function _settle(Stake storage s) internal {

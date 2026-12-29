@@ -9,11 +9,14 @@ stays accounted for as a bond, stake, reward, challenger payout, pending withdra
 ## Four pillars
 
 1. **Slashable operator bond.** Policy-prover and mandate-relayer operators post an EPH bond
-   (`bond`). An operator-signed relay attestation can be recorded by anyone (`attestRelay`). If the
-   mandate owner has published a state showing the mandate is revoked, the attested keystore epoch is
-   not current, or the attested ASP root is not the published valid root, anyone can challenge
-   (`challengeAttestation`) and the operator loses `SLASH_BPS` of its collateral, including collateral
-   already unbonding. Half of the slashed amount goes to the challenger, half to the insurance reserve.
+   (`bond`). Every published mandate state gets a version number and a publish time. An operator-signed
+   relay attestation names the state version it relied on and the relay time, and can be recorded by
+   anyone (`attestRelay`). Anyone can challenge (`challengeAttestation`) when the signed version itself
+   shows the mandate revoked, another keystore epoch or another ASP root, or when a later version that
+   does was published at least `STATE_GRACE` (10 minutes) before the signed relay time. A state
+   published after the service never slashes it. The operator loses `SLASH_BPS` of its collateral,
+   including collateral already unbonding. Half of the slashed amount goes to the challenger, half to
+   the insurance reserve; when the challenger is the mandate owner, all of it goes to the reserve.
    A slasher role can also slash for faults proven off chain.
 2. **40 / 50 / 10 fee split.** Each paid mandate operation charges `PROTOCOL_FEE`: 40% to the serving
    operator, 50% to EPH stakers and bonded operators pro rata by weight, 10% to the insurance reserve.
@@ -40,7 +43,8 @@ slither . --fail-high
 
 ## Limits
 
-- Published mandate state is trusted from the registered mandate owner. A lying owner can cause an
-  honest operator to be slashed; a production version should read the mandate vault state directly.
+- Published mandate state is trusted from the registered mandate owner (first publisher of a
+  mandate id). The relay time is signed by the operator; a backdated time is only provable off chain
+  (slasher path). A production version should read the mandate vault state directly.
 - The reserve manager and slasher are trusted roles chosen at deployment.
 - Tier thresholds and quotas are constants chosen for the design, not calibrated to market data.
