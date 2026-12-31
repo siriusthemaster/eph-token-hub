@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html lang="en" class="dark" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EPH Network · Private Banking &amp; Safety Layer for AI Agents on Ethereum</title>
+<meta name="description" content="EPH Network: the non-burn $EPH economic layer powering the Private Banking &amp; Safety Layer for AI Agents on Ethereum. Stake $EPH in 2 clicks, bond operators, unlock 0-fee quotas, and track the Supply Squeeze.">
+<link rel="canonical" href="https://eph.money/network">
+<meta property="og:title" content="EPH Network | Stake $EPH, Operator Bonds &amp; 0-Fee Quotas">
+<meta property="og:description" content="0% burn. 100% real fee-yield, 5-role slashable operator collateral, and 0-fee relayer quotas for wallets and AI agent swarms.">
+<meta property="og:image" content="https://eph.money/og.png">
+<link rel="icon" href="/favicon.ico">
+<meta name="theme-color" content="#070809">
+<style>
+:root{
+  --bg:#070809;
+  --bg-2:#0c0e11;
+  --card:#101216;
+  --card-2:#14171d;
+  --line:rgba(255,255,255,0.085);
+  --line-strong:rgba(255,255,255,0.16);
+  --t1:#f5f6f3;
+  --t2:#a6aab2;
+  --t3:#6d727c;
+  --acc:#c9f31d;
+  --acc-dim:rgba(201,243,29,0.12);
+  --acc-border:rgba(201,243,29,0.34);
+  --emerald:#34d399;
+  --emerald-dim:rgba(52,211,153,0.12);
+  --amber:#fbbf24;
+  --amber-dim:rgba(251,191,36,0.12);
+  --red:#f87171;
+  --red-dim:rgba(248,113,113,0.12);
+  --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Inter,Roboto,sans-serif;
+  --radius:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;background:var(--bg);color:var(--t1)}
+body{
+  background:
+    radial-gradient(900px 420px at 18% -8%, rgba(201,243,29,0.085), transparent 62%),
+    radial-gradient(760px 380px at 88% -6%, rgba(52,211,153,0.065), transparent 60%),
+    var(--bg);
+  color:var(--t1);
+  font:15px/1.55 var(--sans);
+  -webkit-font-smoothing:antialiased;
+  min-height:100vh;
+}
+a{color:inherit;text-decoration:none}
+button,input,select{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+.mono{font-family:var(--mono)}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+
+/* Top Institutional Header */
+.topbar{
+  position:sticky;top:0;z-index:40;
+  background:rgba(7,8,9,0.86);
+  backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+}
+.topbar-in{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  min-height:66px;padding:10px 0;flex-wrap:wrap;
+}
+.brand-group{display:flex;align-items:center;gap:12px}
+.brand-link{display:flex;align-items:center;gap:9px;font-weight:600;font-size:15px;letter-spacing:-0.015em}
+.brand-sep{color:var(--t3);font-size:14px}
+.brand-page{font-weight:600;color:var(--t1);font-size:15px}
+.pill{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:3px 9px;border-radius:999px;font:600 11px/1.2 var(--mono);
+  letter-spacing:0.04em;text-transform:uppercase;
+  border:1px solid var(--acc-border);background:var(--acc-dim);color:var(--acc);
+}
+.pill.subtle{border-color:var(--line);background:rgba(255,255,255,0.04);color:var(--t2)}
+.pill.emerald{border-color:rgba(52,211,153,0.35);background:var(--emerald-dim);color:var(--emerald)}
+.pill.amber{border-color:rgba(251,191,36,0.35);background:var(--amber-dim);color:var(--amber)}
+
+.nav-links{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.nav-links a{font-size:13.5px;color:var(--t2);transition:color 0.15s}
+.nav-links a:hover{color:var(--t1)}
+
+.top-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mode-switch{
+  display:inline-flex;padding:3px;border-radius:10px;
+  background:var(--card);border:1px solid var(--line);
+}
+.mode-btn{
+  border:0;background:transparent;color:var(--t2);
+  padding:6px 12px;border-radius:7px;font-size:12.5px;font-weight:600;cursor:pointer;
+  transition:all 0.15s;
+}
+.mode-btn.active{background:var(--t1);color:#070809}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:40px;padding:8px 16px;border-radius:10px;
+  border:1px solid var(--line-strong);background:var(--card-2);color:var(--t1);
+  font-size:13.5px;font-weight:600;cursor:pointer;transition:all 0.15s;white-space:nowrap;
+}
+.btn:focus-visible,.chip:focus-visible,.mode-btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn:hover:not(:disabled){border-color:var(--t2);background:#1b1f27}
+.btn.primary{background:var(--acc);color:#070809;border-color:var(--acc)}
+.btn.primary:hover:not(:disabled){background:#d8ff3b;border-color:#d8ff3b}
+.btn.ghost{background:transparent;border-color:var(--line)}
+.btn.danger{background:var(--red-dim);border-color:rgba(248,113,113,0.35);color:var(--red)}
+.btn.sm{height:32px;padding:0 12px;font-size:12.5px;border-radius:8px}
+.btn:disabled{opacity:0.46;cursor:not-allowed}
+.btn-wrap{display:flex;flex-direction:column;gap:4px}
+.btn-reason{font-size:11.5px;color:var(--amber);line-height:1.35}
+
+/* Single Forward-Only Status Line */
+.status-bar{
+  border-bottom:1px solid var(--line);
+  background:rgba(16,18,22,0.72);
+  font-size:12.5px;color:var(--t2);
+}
+.status-in{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:9px 0;flex-wrap:wrap;
+}
+.status-left{display:flex;align-items:center;gap:9px;min-width:0}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--emerald);flex:0 0 auto;box-shadow:0 0 10px rgba(52,211,153,0.55)}
+.status-dot.warn{background:var(--amber);box-shadow:0 0 10px rgba(251,191,36,0.55)}
+.status-text{color:var(--t1);font-family:var(--mono);font-size:12px;overflow:hidden;text-overflow:ellipsis}
+
+/* Hero */
+.hero{padding:52px 0 32px}
+.hero-top{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
+.eyebrow{
+  font:600 11.5px/1 var(--mono);letter-spacing:0.12em;text-transform:uppercase;
+  color:var(--acc);margin-bottom:16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+}
+h1{
+  font-size:clamp(32px,4.5vw,52px);line-height:1.06;letter-spacing:-0.032em;
+  font-weight:700;max-width:780px;
+}
+h1 span{color:var(--t3)}
+.hero-sub{
+  color:var(--t2);font-size:16.5px;max-width:680px;margin-top:16px;line-height:1.58;
+}
+.hero-ctas{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+
+/* KPI Strip */
+.kpi-strip{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:1px;
+  background:var(--line);border:1px solid var(--line);border-radius:var(--radius);
+  overflow:hidden;margin-top:28px;
+}
+.kpi-cell{background:var(--card);padding:20px 22px}
+.kpi-label{font-size:12px;color:var(--t3);text-transform:uppercase;letter-spacing:0.06em;font-family:var(--mono)}
+.kpi-val{font-size:24px;font-weight:700;letter-spacing:-0.02em;margin-top:6px}
+.kpi-sub{font-size:12.5px;color:var(--t2);margin-top:4px}
+
+/* 4 Value Pillars */
+.pillars{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:20px}
+.pillar{
+  background:linear-gradient(180deg, rgba(255,255,255,0.028), rgba(255,255,255,0.008));
+  border:1px solid var(--line);border-radius:var(--radius);padding:20px;
+  display:flex;flex-direction:column;gap:8px;
+}
+.pillar-idx{font:600 11px var(--mono);color:var(--acc);letter-spacing:0.08em}
+.pillar h3{font-size:15.5px;font-weight:650;letter-spacing:-0.01em}
+.pillar p{font-size:13.2px;color:var(--t2);line-height:1.5}
+
+/* Sections */
+section.block{padding:40px 0 12px}
+.sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.sec-head h2{font-size:26px;font-weight:700;letter-spacing:-0.025em}
+.sec-head p{color:var(--t2);font-size:14px;max-width:660px;margin-top:4px}
+
+/* Calculator */
+.calc-grid{display:grid;grid-template-columns:1.05fr 0.95fr;gap:18px;align-items:start}
+.panel{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px;
+}
+.panel-glow{
+  background:linear-gradient(180deg, rgba(201,243,29,0.045) 0%, var(--card) 42%);
+  border-color:rgba(201,243,29,0.22);
+}
+.field{margin-bottom:18px}
+.field:last-child{margin-bottom:0}
+.field-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px}
+.field label{font-size:12.5px;font-weight:600;color:var(--t2);letter-spacing:0.01em}
+.field-hint{font-size:12px;color:var(--t3);font-family:var(--mono)}
+.dual-input{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.input-box{
+  display:flex;align-items:center;gap:8px;
+  background:var(--bg-2);border:1px solid var(--line-strong);border-radius:10px;
+  padding:0 12px;height:44px;transition:border-color 0.15s;
+}
+.input-box:focus-within{border-color:var(--acc)}
+.input-box .prefix{font:600 13px var(--mono);color:var(--t3)}
+.input-box input{
+  width:100%;border:0;background:transparent;outline:none;
+  font:600 15px var(--mono);color:var(--t1);
+}
+input[type="range"]{
+  width:100%;accent-color:var(--acc);cursor:pointer;margin-top:8px;height:6px;
+}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.chip{
+  border:1px solid var(--line);background:var(--bg-2);color:var(--t2);
+  padding:5px 10px;border-radius:8px;font:600 12px var(--mono);cursor:pointer;
+  transition:all 0.15s;
+}
+.chip:hover{border-color:var(--t2);color:var(--t1)}
+.chip.active{border-color:var(--acc);background:var(--acc-dim);color:var(--acc)}
+
+.seg-3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.seg-opt{
+  border:1px solid var(--line);background:var(--bg-2);border-radius:10px;
+  padding:10px 8px;text-align:center;cursor:pointer;transition:all 0.15s;
+}
+.seg-opt .seg-title{font-size:13px;font-weight:650;color:var(--t1)}
+.seg-opt .seg-sub{font:600 11.5px var(--mono);color:var(--t3);margin-top:2px}
+.seg-opt.active{border-color:var(--acc);background:var(--acc-dim)}
+.seg-opt.active .seg-sub{color:var(--acc)}
+
+.out-hero{
+  display:flex;justify-content:space-between;align-items:flex-start;gap:14px;
+  padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:18px;
+}
+.out-big{font-size:36px;font-weight:750;letter-spacing:-0.03em;line-height:1.08;color:var(--t1)}
+.out-pnl{font:600 13.5px var(--mono);color:var(--emerald);margin-top:6px}
+.out-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
+.out-card{
+  background:rgba(7,8,9,0.55);border:1px solid var(--line);border-radius:11px;padding:14px;
+}
+.out-card .oc-k{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:0.06em;color:var(--t3)}
+.out-card .oc-v{font-size:20px;font-weight:700;margin-top:5px;letter-spacing:-0.02em}
+.out-card .oc-s{font-size:12px;color:var(--t2);margin-top:3px}
+
+.tier-box{
+  background:rgba(7,8,9,0.62);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px;
+}
+.tier-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.prog-track{height:7px;background:rgba(255,255,255,0.08);border-radius:999px;overflow:hidden;margin:10px 0}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--acc),var(--emerald));border-radius:999px;transition:width 0.2s}
+.tier-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.tier-m .tm-k{font-size:11px;color:var(--t3);font-family:var(--mono)}
+.tier-m .tm-v{font-size:14.5px;font-weight:700;margin-top:2px}
+.disclaimer{
+  font-size:11.8px;color:var(--t3);line-height:1.45;
+  padding:10px 12px;border-radius:9px;background:rgba(255,255,255,0.025);border:1px solid var(--line);
+}
+
+/* Wallet & Lookup Bar */
+.wallet-card{
+  display:grid;grid-template-columns:1.2fr 0.8fr;gap:16px;align-items:center;
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 24px;
+  margin-bottom:18px;
+}
+.wallet-meta{display:flex;flex-wrap:wrap;gap:16px;margin-top:10px}
+.wm-item .wm-k{font:600 11px var(--mono);color:var(--t3);text-transform:uppercase}
+.wm-item .wm-v{font:700 16px var(--mono);color:var(--t1);margin-top:2px}
+.lookup-row{display:flex;gap:8px;align-items:center}
+.lookup-row .input-box{flex:1;height:38px}
+
+/* Workspace Tabs */
+.tabs{
+  display:flex;gap:6px;flex-wrap:wrap;
+  border-bottom:1px solid var(--line);margin-bottom:20px;padding-bottom:12px;
+}
+.tab-btn{
+  border:1px solid var(--line);background:var(--card);color:var(--t2);
+  padding:9px 16px;border-radius:10px;font-size:13.5px;font-weight:600;cursor:pointer;
+  transition:all 0.15s;
+}
+.tab-btn:hover{border-color:var(--t2);color:var(--t1)}
+.tab-btn.active{background:var(--t1);color:#070809;border-color:var(--t1)}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+/* Split Bar */
+.split-bar{display:flex;height:12px;border-radius:999px;overflow:hidden;margin:14px 0 10px;background:var(--bg-2)}
+.sb-op{width:40%;background:#60a5fa}
+.sb-st{width:50%;background:var(--acc)}
+.sb-in{width:10%;background:var(--emerald)}
+.split-legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:var(--t2)}
+.dot-sq{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;vertical-align:middle}
+
+/* Tables & Role Cards */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.role-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:14px}
+.role-card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;
+  display:flex;flex-direction:column;gap:10px;
+}
+.role-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.role-head h4{font-size:15px;font-weight:650}
+.role-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12.5px;background:var(--bg-2);padding:10px;border-radius:9px}
+.role-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+
+table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+table.tbl th,table.tbl td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--line)}
+table.tbl th{font:600 11.5px var(--mono);color:var(--t3);text-transform:uppercase;letter-spacing:0.06em}
+table.tbl tr.active-row{background:var(--acc-dim)}
+table.tbl tr.active-row td:first-child{border-left:3px solid var(--acc)}
+
+.honesty{
+  margin-top:20px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 24px;
+}
+.honesty h3{font-size:15px;font-weight:650;margin-bottom:8px}
+.honesty ul{padding-left:18px;color:var(--t2);font-size:13.5px;display:flex;flex-direction:column;gap:6px}
+
+.contract-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.ext-link{
+  display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:8px;
+  border:1px solid var(--line);background:var(--bg-2);font:600 12px var(--mono);color:var(--t1);
+}
+.ext-link:hover{border-color:var(--acc);color:var(--acc)}
+
+footer{
+  border-top:1px solid var(--line);margin-top:64px;padding:28px 0 44px;
+  color:var(--t3);font-size:13px;
+}
+.foot-in{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.foot-links{display:flex;gap:18px;flex-wrap:wrap}
+.foot-links a:hover{color:var(--t1)}
+
+@media (max-width: 980px){
+  .kpi-strip,.pillars{grid-template-columns:repeat(2,1fr)}
+  .calc-grid,.wallet-card,.two-col{grid-template-columns:1fr}
+}
+@media (max-width: 640px){
+  .kpi-strip,.pillars,.dual-input,.out-grid,.tier-metrics{grid-template-columns:1fr}
+  .nav-links{display:none}
+  .out-big{font-size:28px}
+}
+
+/* ===== v2 All-in-One Hub ===== */
+.hub-nav{display:flex;gap:6px;flex-wrap:wrap;margin:22px 0 0}
+.hub-nav a{font:600 12px var(--mono);color:var(--t2);border:1px solid var(--line);background:var(--card);padding:6px 11px;border-radius:999px}
+.hub-nav a:hover{color:var(--acc);border-color:var(--acc-border)}
+
+.tele{margin-top:14px;border:1px solid var(--line-strong);border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,0.03),rgba(255,255,255,0.006));overflow:hidden}
+.tele-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 22px;border-bottom:1px solid var(--line)}
+.tele-title{display:flex;align-items:center;gap:10px;font:600 12px var(--mono);letter-spacing:0.1em;text-transform:uppercase;color:var(--t2)}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--emerald);box-shadow:0 0 10px rgba(52,211,153,0.6)}
+.tele-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line)}
+.tele-cell{background:var(--card);padding:18px 22px;min-width:0}
+.tele-k{font:600 11px var(--mono);color:var(--t3);text-transform:uppercase;letter-spacing:0.07em}
+.tele-v{font-size:26px;font-weight:720;letter-spacing:-0.025em;margin-top:6px;line-height:1.1}
+.tele-s{font-size:12.5px;color:var(--t2);margin-top:5px}
+.tele-s a{color:var(--acc);text-decoration:underline;text-underline-offset:2px}
+.squeeze{padding:20px 22px 22px;border-top:1px solid var(--line);background:var(--card)}
+.sq-top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.sq-title{font-size:16px;font-weight:680;letter-spacing:-0.01em}
+.sq-sub{font-size:12.8px;color:var(--t2);margin-top:3px;max-width:720px}
+.sq-now{font:700 22px var(--mono);color:var(--acc);white-space:nowrap}
+.sq-track{position:relative;height:14px;border-radius:999px;background:rgba(255,255,255,0.07);margin:26px 0 8px;overflow:visible}
+.sq-fill{position:absolute;left:0;top:0;bottom:0;width:0%;border-radius:999px;background:linear-gradient(90deg,var(--acc),var(--emerald));transition:width .3s}
+.sq-target{position:absolute;top:-6px;bottom:-6px;background:rgba(201,243,29,0.10);border-left:1px dashed var(--acc-border);border-right:1px dashed var(--acc-border);border-radius:4px}
+.sq-mark{position:absolute;top:-20px;transform:translateX(-50%);font:600 10.5px var(--mono);color:var(--t3);white-space:nowrap}
+.sq-scale{display:flex;justify-content:space-between;font:600 11px var(--mono);color:var(--t3);margin-top:6px}
+.sq-legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:12.3px;color:var(--t2)}
+
+.simple-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:stretch}
+.path-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:16px}
+.path-card.a{border-color:rgba(201,243,29,0.26);background:linear-gradient(180deg,rgba(201,243,29,0.05),var(--card) 38%)}
+.path-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.path-step{font:600 11px var(--mono);color:var(--acc);letter-spacing:0.1em;text-transform:uppercase}
+.path-card h3{font-size:19px;font-weight:700;letter-spacing:-0.015em;margin-top:4px}
+.path-card .path-desc{font-size:13.2px;color:var(--t2);margin-top:4px}
+.path-flow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font:600 11.5px var(--mono);color:var(--t2)}
+.path-flow span{border:1px solid var(--line);background:var(--bg-2);padding:4px 8px;border-radius:7px}
+.path-flow i{font-style:normal;color:var(--acc)}
+.path-out{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.path-out .po{background:rgba(7,8,9,0.55);border:1px solid var(--line);border-radius:11px;padding:12px}
+.path-out .po-k{font:600 10.5px var(--mono);color:var(--t3);text-transform:uppercase;letter-spacing:0.06em}
+.path-out .po-v{font:700 16px var(--mono);margin-top:4px;letter-spacing:-0.01em;overflow-wrap:anywhere}
+.path-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:auto;align-items:stretch}
+.path-actions > .btn{flex:1;min-width:200px}
+.path-actions .btn-wrap .btn{flex:0 0 auto;width:100%;min-height:42px}
+.path-note{font-size:11.8px;color:var(--t3);line-height:1.45}
+.big-input{height:54px}
+.big-input input{font-size:20px}
+
+.fly{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;position:relative}
+.fly-step{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 18px 18px;display:flex;flex-direction:column;gap:8px}
+.fly-step.hot{border-color:rgba(201,243,29,0.32);background:linear-gradient(180deg,rgba(201,243,29,0.05),var(--card) 50%)}
+.fly-n{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;font:700 13px var(--mono);background:var(--acc);color:#070809}
+.fly-step h3{font-size:15px;font-weight:680;letter-spacing:-0.01em}
+.fly-step p{font-size:13px;color:var(--t2);line-height:1.5}
+.fly-step .fly-tag{font:600 11px var(--mono);color:var(--acc);margin-top:auto;padding-top:6px}
+.fly-arrow{display:none}
+.fly-loop{margin-top:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1px dashed var(--acc-border);border-radius:12px;padding:12px 16px;font-size:13px;color:var(--t2);background:rgba(201,243,29,0.03)}
+.fly-loop svg{flex:0 0 auto}
+.split-mini{display:flex;height:8px;border-radius:999px;overflow:hidden;margin-top:4px}
+
+.std-wrap{border:1px solid var(--line);border-radius:var(--radius);overflow-x:auto;-webkit-overflow-scrolling:touch;background:var(--card)}
+table.std{min-width:640px}
+table.std td{vertical-align:top}
+.mobile-scroll-hint{display:none;font:600 11px var(--mono);color:var(--t3);margin-bottom:8px;letter-spacing:0.04em}
+table.std td:first-child{font-weight:650;white-space:nowrap}
+table.std a{color:var(--acc);text-decoration:underline;text-underline-offset:2px}
+.bridge-note{margin-top:12px;font-size:12.5px;color:var(--t3)}
+
+@media (max-width: 980px){
+  .tele-grid,.fly{grid-template-columns:repeat(2,1fr)}
+  .simple-grid{grid-template-columns:1fr}
+}
+@media (max-width: 640px){
+  .tele-grid,.fly,.path-out{grid-template-columns:1fr}
+  .tele-v{font-size:22px}
+  .btn{min-height:44px;padding:10px 14px;white-space:normal;text-align:center;line-height:1.25}
+  .btn.sm{min-height:40px;height:auto;padding:8px 12px;white-space:normal;text-align:center;line-height:1.25}
+  .chip{min-height:36px;padding:6px 12px;font-size:12.5px}
+  .mode-btn{min-height:36px;padding:6px 12px}
+  .mobile-scroll-hint{display:block}
+}
+
+
+/* v3 Institutional Positioning & Why Institutions Section */
+.pillars.six{grid-template-columns:repeat(3,1fr)}
+.pillar.hi{border-color:var(--acc-border);background:linear-gradient(155deg,rgba(201,243,29,0.075),var(--card) 58%)}
+.pillar.hi .pillar-idx{color:var(--acc)}
+.inst-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:26px}
+.inst-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}
+.inst-item{background:rgba(255,255,255,0.02);border:1px solid var(--line);border-radius:12px;padding:18px}
+.inst-k{font:600 11px/1.2 var(--mono);color:var(--emerald);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:8px}
+.inst-item h3{font-size:15.5px;font-weight:700;margin-bottom:6px;letter-spacing:-0.01em}
+.inst-item p{font-size:13px;color:var(--t2);line-height:1.52}
+.inst-repo-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.inst-repo-row a{font:600 12px/1.2 var(--mono);color:var(--t1);border:1px solid var(--line);border-radius:999px;padding:7px 12px;background:rgba(255,255,255,0.03)}
+.inst-repo-row a:hover{border-color:var(--acc-border);color:var(--acc)}
+@media(max-width:960px){.pillars.six,.inst-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){.pillars.six,.inst-grid{grid-template-columns:1fr}}
+
+/* ===== 29 Dec: sticky mobile quick-jump bar, Agent Mandates preview, deployment registry ===== */
+.mobile-jump{display:none}
+section.block,.hero,#telemetry,#contracts{scroll-margin-top:150px}
+@media (max-width: 980px){
+  .mobile-jump{
+    display:block;position:sticky;top:0;z-index:45;
+    background:rgba(7,8,9,0.92);backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line);
+  }
+  .topbar{position:static}
+  .mobile-jump-in{
+    display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;
+    padding:8px 16px;scrollbar-width:none;
+    -webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);
+    mask-image:linear-gradient(90deg,#000 88%,transparent);
+  }
+  .mobile-jump-in::-webkit-scrollbar{display:none}
+  .mj-link{
+    flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+    min-height:40px;padding:0 14px;border-radius:999px;
+    border:1px solid var(--line);background:var(--card);color:var(--t2);
+    font:600 12.5px var(--mono);white-space:nowrap;
+  }
+  .mj-link.current{border-color:var(--acc);background:var(--acc-dim);color:var(--acc)}
+  .mj-link:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+  section.block,.hero,#telemetry,#contracts{scroll-margin-top:66px}
+}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+
+.mandate-banner{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  border:1px dashed rgba(251,191,36,0.45);background:var(--amber-dim);
+  color:var(--t1);border-radius:12px;padding:11px 14px;font-size:13px;margin-bottom:18px;
+}
+.mandate-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.mandate-grid .panel{min-width:0}
+.m-state{
+  display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;
+  font:700 11.5px var(--mono);letter-spacing:0.05em;text-transform:uppercase;
+  border:1px solid rgba(52,211,153,0.35);background:var(--emerald-dim);color:var(--emerald);
+}
+.m-state.killed{border-color:rgba(248,113,113,0.4);background:var(--red-dim);color:var(--red)}
+.m-meter{margin:14px 0 6px}
+.m-meter-top{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--t2);flex-wrap:wrap}
+.m-track{height:10px;border-radius:999px;background:rgba(255,255,255,0.08);overflow:hidden;margin-top:8px}
+.m-fill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,var(--acc),var(--emerald));transition:width .2s}
+.m-fill.full{background:var(--amber)}
+.m-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+.m-stat{background:rgba(7,8,9,0.55);border:1px solid var(--line);border-radius:11px;padding:12px}
+.m-stat .k{font:600 10.5px var(--mono);color:var(--t3);text-transform:uppercase;letter-spacing:0.06em}
+.m-stat .v{font:700 16px var(--mono);margin-top:4px;overflow-wrap:anywhere}
+.m-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}
+.m-actions .btn-wrap{flex:1;min-width:150px}
+.m-actions .btn{width:100%;white-space:normal;text-align:center;line-height:1.25;padding-top:9px;padding-bottom:9px}
+.m-actions .btn-wrap{min-width:0}
+.mandate-grid .m-actions{display:grid;grid-template-columns:1fr;gap:8px}
+.m-status{
+  margin-top:14px;padding:11px 13px;border-radius:10px;border:1px solid var(--line);
+  background:rgba(255,255,255,0.025);font:500 12.5px/1.45 var(--mono);color:var(--t1);overflow-wrap:anywhere;
+}
+.m-status.ok{border-color:rgba(52,211,153,0.35)}
+.m-status.bad{border-color:rgba(248,113,113,0.4);color:#fecaca}
+.m-log{list-style:none;margin-top:12px;display:flex;flex-direction:column;gap:6px;max-height:230px;overflow-y:auto}
+.m-log li{display:flex;justify-content:space-between;gap:10px;font:500 12px var(--mono);color:var(--t2);border-bottom:1px solid var(--line);padding-bottom:6px}
+.m-log li b{font-weight:650}
+.m-log li.ok b{color:var(--emerald)}
+.m-log li.bad b{color:var(--red)}
+.m-log li.empty{justify-content:flex-start;color:var(--t3)}
+.m-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+.m-step{border:1px solid var(--line);border-radius:12px;padding:14px;background:rgba(255,255,255,0.02)}
+.m-step .k{font:600 11px var(--mono);color:var(--acc);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:6px}
+.m-step p{font-size:13px;color:var(--t2);line-height:1.5}
+.deploy-list{list-style:none;margin-top:12px;display:flex;flex-direction:column;gap:6px}
+.deploy-list li{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12.8px;color:var(--t2);border-bottom:1px solid var(--line);padding-bottom:6px}
+.deploy-list li .mono{color:var(--t1);overflow-wrap:anywhere}
+.deploy-list li .st{font:600 11.5px var(--mono);color:var(--amber)}
+.deploy-list li .st.live{color:var(--emerald)}
+@media (max-width: 980px){.mandate-grid{grid-template-columns:1fr}}
+@media (max-width: 640px){.m-stats,.m-steps{grid-template-columns:1fr}.m-actions .btn-wrap{min-width:100%}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <div class="brand-group">
+      <a class="brand-link" href="/" aria-label="ephemeral home">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 1.5 A10.5 10.5 0 0 1 12 22.5 A10.5 10.5 0 0 1 12 1.5 Z" fill="#f5f6f3"/>
+          <path d="M12 1.5 A10.5 10.5 0 0 0 12 22.5 A5.5 10.5 0 0 1 12 1.5 Z" fill="#070809"/>
+        </svg>
+        <span>ephemeral</span>
+      </a>
+      <span class="brand-sep">/</span>
+      <span class="brand-page">EPH Network</span>
+      <span class="pill">0% Burn</span>
+    </div>
+
+    <nav class="nav-links" aria-label="EPH Network sections">
+      <a href="#simple">Stake in 2 Clicks</a>
+      <a href="#flywheel">Pool Flywheel</a>
+      <a href="#institutions">Institutions &amp; Agents</a>
+      <a href="#mandates">Agent Mandates</a>
+      <a href="#calculator">Calculator</a>
+      <a href="#workspace">Stake &amp; Sandbox</a>
+      <a href="#contracts">Contracts</a>
+      <a href="/receive">Private Receive</a>
+      <a href="/stats">Proof Hub</a>
+    </nav>
+
+    <div class="top-actions">
+      <div class="mode-switch" role="group" aria-label="Mode selector">
+        <button id="mode-mainnet" class="mode-btn active" type="button">Live Mainnet</button>
+        <button id="mode-sandbox" class="mode-btn" type="button">Sandbox (250k)</button>
+      </div>
+      <button id="btn-connect" class="btn primary" type="button">Connect Wallet</button>
+    </div>
+  </div>
+</header>
+
+<nav class="mobile-jump" id="mobile-jump" aria-label="Quick jump to EPH Network sections">
+  <div class="mobile-jump-in">
+    <a class="mj-link" href="#simple" data-jump="simple">2-Click Stake</a>
+    <a class="mj-link" href="#telemetry" data-jump="telemetry">Supply Squeeze</a>
+    <a class="mj-link" href="#calculator" data-jump="calculator">Calculator</a>
+    <a class="mj-link" href="#mandates" data-jump="mandates">Agent Mandates</a>
+    <a class="mj-link" href="#flywheel" data-jump="flywheel">Flywheel</a>
+    <a class="mj-link" href="#workspace" data-jump="workspace">Sandbox</a>
+    <a class="mj-link" href="#contracts" data-jump="contracts">Contracts</a>
+  </div>
+</nav>
+
+<div class="status-bar" role="status" aria-live="polite">
+  <div class="wrap status-in">
+    <div class="status-left">
+      <span id="status-dot" class="status-dot"></span>
+      <span id="status-text" class="status-text">Ready: Connect wallet or paste any 0x address for live Mainnet $EPH tier check (0 gas), or switch to Sandbox to test staking and bonds.</span>
+    </div>
+    <span class="mono" style="font-size:11.5px;color:var(--t3)">$EPH: 0xc1A5...9F46 (Ethereum Mainnet)</span>
+  </div>
+</div>
+
+<main class="wrap">
+  <section class="hero">
+    <div class="hero-top">
+      <div>
+        <div class="eyebrow">
+          <span>EPH NETWORK · PRIVATE BANKING &amp; SAFETY LAYER FOR AI AGENTS ON ETHEREUM</span>
+          <span class="pill emerald">100% Real Fee-Yield</span>
+          <span class="pill subtle">Pre-Mainnet Contract Preview</span>
+        </div>
+        <h1>Private Banking &amp; Safety Layer <span>for AI Agents on Ethereum.</span></h1>
+        <p class="hero-sub">
+          The non-burn $EPH economic layer powering private corporate and AI agent treasuries: P2 policy-bound spending mandates, instant on-chain kill-switches, ASP Proof of Innocence, 0-ETH EIP-7702 stealth sweeps, slashable 5-role operator bonds, and hold-to-use 0-fee quotas.
+        </p>
+        <div class="hero-ctas">
+          <a class="btn primary" href="#simple">Stake $EPH in 2 Clicks</a>
+          <a class="btn" href="#calculator">Open USD &amp; $EPH Calculator</a>
+          <a class="btn" href="#workspace">Check Live Tier / Try Sandbox</a>
+          <a class="btn ghost" href="#mandates">Try Agent Mandates Preview</a>
+          <a class="btn ghost" href="https://app.uniswap.org/swap?chain=mainnet&amp;inputCurrency=ETH&amp;outputCurrency=0xc1A5D2A623C44408553Fe720570530e1710b9F46" target="_blank" rel="noopener">Get $EPH on Uniswap</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpi-strip num">
+      <div class="kpi-cell">
+        <div class="kpi-label">Live $EPH Price</div>
+        <div class="kpi-val" id="kpi-price">$0.0002373</div>
+        <div class="kpi-sub" id="kpi-fdv">FDV $237.4k (1,000,000,000 fixed supply)</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-label">Fee Routing (0% Burn)</div>
+        <div class="kpi-val">40% / 50% / 10%</div>
+        <div class="kpi-sub">Operators / $EPH Stakers / Insurance Reserve</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-label">Swarm Tier Utility</div>
+        <div class="kpi-val" style="color:var(--acc)">100% (0-Fee)</div>
+        <div class="kpi-sub">100k $EPH unlocks 0-fee relay + 50,000 PIR/day</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-label">Local Verification</div>
+        <div class="kpi-val" style="color:var(--emerald)">73/73 Foundry</div>
+        <div class="kpi-sub">6 core contracts + Anvil mainnet-fork + Slither 0 High / 0 Medium</div>
+      </div>
+    </div>
+
+    <div class="pillars six">
+      <div class="pillar">
+        <span class="pillar-idx">01 / TREASURY PRIVACY</span>
+        <h3>Private Corporate &amp; Agent Treasury</h3>
+        <p>Every inbound payment settles on a fresh ERC-5564 stealth address so corporate balance sheets, payroll, and autonomous agent flows stay private.</p>
+      </div>
+      <div class="pillar">
+        <span class="pillar-idx">02 / P2 MANDATES</span>
+        <h3>Policy-Bound Spending Mandates</h3>
+        <p>PrivateAgentMandateVault enforces commitment-backed per-tx, daily, and epoch caps plus private Merkle allowlists even under prompt injection.</p>
+      </div>
+      <div class="pillar">
+        <span class="pillar-idx">03 / KILL-SWITCH</span>
+        <h3>Instant On-Chain Kill-Switch</h3>
+        <p>revokeMandate() and rotateKeystoreRoot() bump the EIP-8571 keystore epoch in one block, invalidating every pending agent witness immediately.</p>
+      </div>
+      <div class="pillar">
+        <span class="pillar-idx">04 / COMPLIANCE</span>
+        <h3>ASP Proof of Innocence</h3>
+        <p>Every payment verifies fresh Association Set Provider roots so institutions prove clean counterparty provenance without exposing treasury history.</p>
+      </div>
+      <div class="pillar">
+        <span class="pillar-idx">05 / GASLESS SWEEPS</span>
+        <h3>0-ETH Stealth Sweeps (EIP-7702)</h3>
+        <p>Sweep funds from fresh stealth addresses with zero ETH gas balance via eph-relay and atomic EIP-7702 delegation.</p>
+      </div>
+      <div class="pillar hi">
+        <span class="pillar-idx">06 / NON-BURN $EPH LAYER</span>
+        <h3>5-Role Bonds, 40/50/10 Yield &amp; 0-Fee Quotas</h3>
+        <p>Operators lock slashable $EPH collateral; fees route through the Uniswap v4 $EPH pool (40% operators, 50% stakers, 10% insurance) and holders unlock 0-fee quotas.</p>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- v2 INSTITUTIONAL TELEMETRY + SUPPLY SQUEEZE -->
+  <section id="telemetry" class="tele num" aria-label="Live EPH Network telemetry">
+    <div class="tele-head">
+      <div class="tele-title"><span class="live-dot"></span><span>Live Network Telemetry</span></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <span class="pill subtle" id="tele-source">Loading /eph-stats.json</span>
+        <span class="pill amber">Staking: Pre-Mainnet Preview</span>
+      </div>
+    </div>
+    <div class="tele-grid">
+      <div class="tele-cell">
+        <div class="tele-k">$EPH Price</div>
+        <div class="tele-v" id="tele-price">$0.0002373</div>
+        <div class="tele-s" id="tele-change">24h change: loading</div>
+      </div>
+      <div class="tele-cell">
+        <div class="tele-k">Market Cap / FDV</div>
+        <div class="tele-v" id="tele-mc">$196.0k</div>
+        <div class="tele-s" id="tele-fdv">FDV $237.4k</div>
+      </div>
+      <div class="tele-cell">
+        <div class="tele-k">LP / Market Cap</div>
+        <div class="tele-v" style="color:var(--emerald)" id="tele-lp-ratio">56.8%</div>
+        <div class="tele-s" id="tele-lp">LP $111.5k in Uniswap v4 $EPH/ETH pool</div>
+      </div>
+      <div class="tele-cell">
+        <div class="tele-k">24h Volume</div>
+        <div class="tele-v" id="tele-vol">$8.6k</div>
+        <div class="tele-s" id="tele-txns">42 trades in 24h</div>
+      </div>
+    </div>
+    <div class="tele-grid" style="border-top:1px solid var(--line)">
+      <div class="tele-cell">
+        <div class="tele-k">Circulating $EPH (est.)</div>
+        <div class="tele-v" id="tele-circ">826.2M</div>
+        <div class="tele-s">Market cap divided by live price</div>
+      </div>
+      <div class="tele-cell">
+        <div class="tele-k">Locked in Bonds + Staking</div>
+        <div class="tele-v" id="tele-locked">0 $EPH</div>
+        <div class="tele-s">0% today: vaults deploy after independent review</div>
+      </div>
+      <div class="tele-cell">
+        <div class="tele-k">Private Proofs (live)</div>
+        <div class="tele-v" style="color:var(--emerald)">3 verified</div>
+        <div class="tele-s">
+          <a href="https://etherscan.io/tx/0x7c98ab9b5bc5c819d5b1dc1d6cf94119a293125f1866790b00be63ab48e601a9" target="_blank" rel="noopener">31 Dec 2026 Ethereum mainnet WETH StealthSweep7702, 112,710 gas</a><br>
+          <a href="https://etherscan.io/tx/0x500d6fec4e5edc2fb0932af68067d48e1e8047a6ed405118ae4bf2ce08db94f3" target="_blank" rel="noopener">Wrap</a> ·
+          <a href="https://etherscan.io/tx/0x26622c0cd1d964174e2e290ea3f4a39adb242a836fbaea814aed3fcdad851fe4" target="_blank" rel="noopener">Payment</a> ·
+          <a href="https://etherscan.io/tx/0xa4c711b18112a38beb866d8274d8fa0b02321eb371b3a0d4bf2d3158f37a87da" target="_blank" rel="noopener">ERC-5564 announcement</a><br><br>
+          <a href="https://etherscan.io/tx/0xdd2d4229124a682eaf37dbf8c5f46f7a718d529a664a4473969d8b708c72d11b" target="_blank" rel="noopener">Day 40 Ethereum mainnet StealthSweep7702, 97,633 gas</a><br><br>
+          <a href="https://testnet.bscscan.com/tx/0x37f4db5eb709c564daa3b75ff94494d0d78019230ff25caf86fb2050b69bdad1" target="_blank" rel="noopener">Day 41 BSC testnet sponsored EIP-7702 sweep</a>
+        </div>
+      </div>
+      <div class="tele-cell">
+        <div class="tele-k">Fee Routing</div>
+        <div class="tele-v">40 / 50 / 10</div>
+        <div class="tele-s">Operators / Stakers / Insurance, 0% burn</div>
+      </div>
+    </div>
+    <div class="squeeze">
+      <div class="sq-top">
+        <div>
+          <div class="sq-title">Supply Squeeze Tracker: circulating $EPH locked in Operator Bonds and Fee-Yield Staking</div>
+          <div class="sq-sub">Target: 30% to 50% of circulating $EPH locked for 90 to 365 days once the non-burn vaults are live on mainnet. Shown as Pre-Mainnet Preview until the independent review and mainnet deploy are complete. Weekly updates will track this number.</div>
+        </div>
+        <div style="text-align:right">
+          <div class="sq-now" id="sq-now">0% locked</div>
+          <span class="pill amber">Pre-Mainnet Preview</span>
+        </div>
+      </div>
+      <div class="sq-track" role="img" aria-label="Supply squeeze progress: 0 percent locked, target 30 to 50 percent">
+        <div class="sq-target" style="left:30%;width:20%"></div>
+        <div class="sq-fill" id="sq-fill"></div>
+        <span class="sq-mark" style="left:30%">30%</span>
+        <span class="sq-mark" style="left:50%">50%</span>
+      </div>
+      <div class="sq-scale"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+      <div class="sq-legend">
+        <span><span class="dot-sq" style="background:var(--acc)"></span>Locked today (mainnet vaults not deployed)</span>
+        <span><span class="dot-sq" style="background:rgba(201,243,29,0.25);border:1px dashed var(--acc-border)"></span>Target band 30% to 50%</span>
+        <span>Locks come from operators and holders choosing to bond or stake their own $EPH. No new token launch.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- v2 ZASHI-STYLE 2-CLICK SIMPLE MODE -->
+  <section id="simple" class="block">
+    <div class="sec-head">
+      <div>
+        <div class="eyebrow" style="margin-bottom:10px"><span>Simple Mode</span><span class="pill emerald">2 Clicks</span></div>
+        <h2>Stake $EPH in 2 Clicks</h2>
+        <p>Pick the path that fits you. Every buy of $EPH goes through the Uniswap v4 $EPH/ETH hook pool. Staking actions run in the Interactive Sandbox until the reviewed contracts are live on mainnet.</p>
+      </div>
+    </div>
+    <div class="simple-grid">
+      <div class="path-card a">
+        <div class="path-head">
+          <div>
+            <div class="path-step">Path A / Start from ETH</div>
+            <h3>Zap ETH to $EPH, then Stake</h3>
+            <p class="path-desc">Enter an ETH amount. <span class="mono">EphV4HookZap.zapEthAndStake()</span> atomically swaps ETH through the live Uniswap v4 $EPH/ETH hook pool and stakes in one transaction with slippage and deadline guards (0% burn).</p>
+          </div>
+        </div>
+        <div class="path-flow"><span>ETH</span><i>&rarr;</i><span>EphV4HookZap (v4 PoolManager)</span><i>&rarr;</i><span>$EPH</span><i>&rarr;</i><span>Stake</span></div>
+        <div class="field" style="margin-bottom:0">
+          <div class="field-row"><label for="zap-eth">ETH Amount</label><span class="field-hint num" id="zap-eth-usd">$0.00</span></div>
+          <div class="input-box big-input"><span class="prefix">ETH</span><input id="zap-eth" type="number" min="0" step="0.01" value="1" aria-label="ETH amount to zap"></div>
+          <div class="chips">
+            <button type="button" class="chip" data-zap-eth="0.1">0.1 ETH</button>
+            <button type="button" class="chip" data-zap-eth="0.5">0.5 ETH</button>
+            <button type="button" class="chip" data-zap-eth="1">1 ETH</button>
+            <button type="button" class="chip" data-zap-eth="5">5 ETH</button>
+          </div>
+        </div>
+        <div class="path-out num">
+          <div class="po"><div class="po-k">Est. $EPH bought</div><div class="po-v" style="color:var(--acc)" id="zap-eph">0</div></div>
+          <div class="po"><div class="po-k">Holder Tier</div><div class="po-v" id="zap-tier">Standard</div></div>
+          <div class="po"><div class="po-k">Relayer Rebate</div><div class="po-v" id="zap-rebate">0%</div></div>
+        </div>
+        <div class="path-note" id="zap-note">Spot estimate from live price, before pool fee, hook fee and price impact.</div>
+        <div class="path-actions">
+          <a class="btn" id="zap-buy" href="https://app.uniswap.org/swap?chain=mainnet&amp;inputCurrency=ETH&amp;outputCurrency=0xc1A5D2A623C44408553Fe720570530e1710b9F46" target="_blank" rel="noopener">Buy $EPH on Uniswap v4 Pool</a>
+          <div class="btn-wrap" style="flex:1;min-width:200px">
+            <button type="button" class="btn primary" id="btn-zap-sim" style="width:100%">Simulate Zap + Stake in Sandbox</button>
+            <div class="btn-reason" id="reason-zap-sim" style="display:none"></div>
+          </div>
+        </div>
+        <div class="path-note mono" style="overflow-wrap:anywhere">PoolManager: 0x000000000004444c5dc75cB358380D2e3dE08A90 | Hook: 0xb7424b2d72ad941763B198D13A3eB07FC0E768cc<br>PoolId: 0x5a481d3f91304b0e5b1813983178e65806cbf54832eeba60f13c1d28f019d243 | <a href="https://github.com/siriusthemaster/eph-token-hub/blob/d2ac0047728371096f395a62ddceefe71dd324cb/contracts/src/EphV4HookZap.sol" target="_blank" rel="noopener" style="color:var(--acc);text-decoration:underline">EphV4HookZap.sol (d2ac004)</a></div>
+      </div>
+
+      <div class="path-card">
+        <div class="path-head">
+          <div>
+            <div class="path-step">Path B / Already hold $EPH</div>
+            <h3>Direct Stake and Quota Unlock</h3>
+            <p class="path-desc">Connect your wallet or paste any 0x address to read the live Mainnet $EPH balance (0 gas), then pick a lock.</p>
+          </div>
+        </div>
+        <div class="path-flow"><span>Connect or paste 0x</span><i>&rarr;</i><span>Pick lock</span><i>&rarr;</i><span>Stake</span></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn" id="btn-simple-connect">Connect Wallet</button>
+        </div>
+        <div class="lookup-row">
+          <div class="input-box"><input id="simple-addr" type="text" placeholder="0x... Ethereum address" aria-label="Ethereum address to check for direct stake"></div>
+          <button type="button" class="btn" id="btn-simple-lookup">Check</button>
+        </div>
+        <div class="seg-3" role="group" aria-label="Lock period">
+          <button type="button" class="seg-opt" data-simple-lock="0"><div class="seg-title">Flexible</div><div class="seg-sub">1.0x</div></button>
+          <button type="button" class="seg-opt" data-simple-lock="1"><div class="seg-title">90 Days</div><div class="seg-sub">1.5x</div></button>
+          <button type="button" class="seg-opt active" data-simple-lock="2"><div class="seg-title">365 Days</div><div class="seg-sub">2.0x</div></button>
+        </div>
+        <div class="path-out num">
+          <div class="po"><div class="po-k">Live $EPH Balance</div><div class="po-v" id="simple-bal">Not checked yet</div></div>
+          <div class="po"><div class="po-k">Holder Tier</div><div class="po-v" style="color:var(--acc)" id="simple-tier">-</div></div>
+          <div class="po"><div class="po-k">Lock Boost</div><div class="po-v" id="simple-lock">2.0x</div></div>
+        </div>
+        <div class="path-actions">
+          <div class="btn-wrap" style="flex:1">
+            <button type="button" class="btn primary" id="btn-simple-stake" style="width:100%">Load into Sandbox Stake</button>
+            <div class="btn-reason" id="reason-simple-stake" style="display:none"></div>
+          </div>
+          <a class="btn" href="#calculator">Open Calculator</a>
+        </div>
+        <div class="path-note">Read-only ERC-20 balanceOf on Ethereum Mainnet. No transaction is signed from this page.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HERO INTERACTIVE USD & $EPH CALCULATOR -->
+  <section id="calculator" class="block">
+    <div class="sec-head">
+      <div>
+        <h2>USD &amp; $EPH Position, Yield &amp; Quota Calculator</h2>
+        <p>Model any USD investment or $EPH token position across custom price/FDV scenarios, lock multipliers, and private network volume assumptions.</p>
+      </div>
+      <span class="pill amber">Interactive Scenario Model</span>
+    </div>
+
+    <div class="calc-grid">
+      <div class="panel">
+        <div class="field">
+          <div class="field-row">
+            <label for="calc-usd">Position Size (Synced USD &lt;-&gt; $EPH)</label>
+            <span class="field-hint">Auto-synced via Entry Price</span>
+          </div>
+          <div class="dual-input">
+            <div class="input-box">
+              <span class="prefix">USD $</span>
+              <input id="calc-usd" type="number" min="0" step="10" value="237.3" aria-label="USD Investment">
+            </div>
+            <div class="input-box">
+              <span class="prefix">$EPH</span>
+              <input id="calc-eph" type="number" min="0" step="100" value="1000000" aria-label="EPH Token Amount">
+            </div>
+          </div>
+          <input id="calc-usd-range" type="range" min="10" max="250000" step="10" value="237" aria-label="USD Investment Slider">
+          <div class="chips">
+            <button type="button" class="chip" data-preset-eph="2000">2,000 $EPH (Builder)</button>
+            <button type="button" class="chip" data-preset-eph="10000">10,000 $EPH (Wallet)</button>
+            <button type="button" class="chip" data-preset-eph="100000">100,000 $EPH (Swarm)</button>
+            <button type="button" class="chip" data-preset-usd="1000">$1,000</button>
+            <button type="button" class="chip" data-preset-usd="10000">$10,000</button>
+            <button type="button" class="chip" data-preset-usd="50000">$50,000</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="calc-entry-price">Entry &amp; Target $EPH Price Scenario</label>
+            <span class="field-hint" id="calc-target-fdv-hint">FDV: $2.37M</span>
+          </div>
+          <div class="dual-input">
+            <div class="input-box">
+              <span class="prefix">Entry $</span>
+              <input id="calc-entry-price" type="number" min="0.000001" step="0.00001" value="0.0002373" aria-label="Entry EPH Price">
+            </div>
+            <div class="input-box">
+              <span class="prefix">Target $</span>
+              <input id="calc-target-price" type="number" min="0.000001" step="0.0001" value="0.002373" aria-label="Target EPH Price">
+            </div>
+          </div>
+          <div class="chips">
+            <button type="button" class="chip" data-mult="1">1x (Current)</button>
+            <button type="button" class="chip" data-mult="2">2x</button>
+            <button type="button" class="chip" data-mult="5">5x</button>
+            <button type="button" class="chip active" data-mult="10">10x</button>
+            <button type="button" class="chip" data-mult="50">50x</button>
+            <button type="button" class="chip" data-mult="100">100x</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label>Staking Lock Boost</label>
+            <span class="field-hint">Higher weight = larger share of 50% staker pool</span>
+          </div>
+          <div class="seg-3">
+            <button type="button" class="seg-opt" data-calc-lock="0">
+              <div class="seg-title">Flexible</div>
+              <div class="seg-sub">1.0x weight</div>
+            </button>
+            <button type="button" class="seg-opt" data-calc-lock="1">
+              <div class="seg-title">90 Days</div>
+              <div class="seg-sub">1.5x weight</div>
+            </button>
+            <button type="button" class="seg-opt active" data-calc-lock="2">
+              <div class="seg-title">365 Days</div>
+              <div class="seg-sub">2.0x weight</div>
+            </button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="calc-vol-range">Assumed Daily Private Network Volume</label>
+            <span class="field-hint num" id="calc-vol-label">$2.50M / day</span>
+          </div>
+          <input id="calc-vol-range" type="range" min="50000" max="50000000" step="50000" value="2500000">
+          <div class="field-hint" style="margin-top:4px">Stealth sweeps + private-x402 AI agent payments + PIR queries (modeled 0.15% avg fee capture).</div>
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="calc-staked-range">Total $EPH Supply Staked</label>
+            <span class="field-hint num" id="calc-staked-label">25% (250,000,000 $EPH)</span>
+          </div>
+          <input id="calc-staked-range" type="range" min="5" max="70" step="1" value="25">
+        </div>
+      </div>
+
+      <div class="panel panel-glow num">
+        <div class="out-hero">
+          <div>
+            <div class="kpi-label">Projected Position Value (Scenario)</div>
+            <div class="out-big" id="out-proj-usd">$2,373.00</div>
+            <div class="out-pnl" id="out-pnl">+$2,135.70 (10.0x scenario)</div>
+          </div>
+          <span class="pill" id="out-fdv-badge">Scenario FDV: $2.37M</span>
+        </div>
+
+        <div class="out-grid">
+          <div class="out-card">
+            <div class="oc-k">Modeled Annual Fee-Yield</div>
+            <div class="oc-v" id="out-yield-usd">$0 / yr</div>
+            <div class="oc-s" id="out-yield-sub">0.000 ETH + 0 $EPH eq.</div>
+          </div>
+          <div class="out-card">
+            <div class="oc-k">Modeled Yield % (Scenario)</div>
+            <div class="oc-v" style="color:var(--acc)" id="out-apy">0.0%</div>
+            <div class="oc-s" id="out-apy-sub">50% staker share (not guaranteed APY)</div>
+          </div>
+        </div>
+
+        <div class="tier-box">
+          <div class="tier-top">
+            <div>
+              <div class="kpi-label">Unlocked Holder Tier</div>
+              <div style="font-size:19px;font-weight:700;margin-top:2px" id="out-tier-name">Swarm Tier</div>
+            </div>
+            <span class="pill emerald" id="out-tier-pill">0-FEE RELAYER</span>
+          </div>
+          <div class="prog-track"><div class="prog-fill" id="out-tier-prog" style="width:100%"></div></div>
+          <div style="font-size:12px;color:var(--t2)" id="out-tier-next">Maximum Swarm tier unlocked</div>
+
+          <div class="tier-metrics">
+            <div class="tier-m">
+              <div class="tm-k">Relayer Rebate</div>
+              <div class="tm-v" style="color:var(--acc)" id="out-rebate">100% (0-Fee)</div>
+            </div>
+            <div class="tier-m">
+              <div class="tm-k">Daily PIR Quota</div>
+              <div class="tm-v" id="out-pir">50,000 / day</div>
+            </div>
+            <div class="tier-m">
+              <div class="tm-k">Est. Fee Savings</div>
+              <div class="tm-v" style="color:var(--emerald)" id="out-savings">$2,400 / mo</div>
+            </div>
+          </div>
+          <div style="font-size:11.5px;color:var(--t3);margin-top:10px" id="out-lane">Top FOCIL/8141 priority</div>
+        </div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+          <button id="btn-load-sandbox" type="button" class="btn primary" style="flex:1">Load into Sandbox Stake</button>
+          <a class="btn" href="https://app.uniswap.org/swap?chain=mainnet&amp;inputCurrency=ETH&amp;outputCurrency=0xc1A5D2A623C44408553Fe720570530e1710b9F46" target="_blank" rel="noopener">Buy $EPH on Uniswap</a>
+        </div>
+
+        <div class="disclaimer">
+          <strong>Scenario Model Notice:</strong> All USD, FDV, P&amp;L, and fee-yield outputs are deterministic math based solely on your chosen inputs. They are not guaranteed APY, projections, or financial advice. Real staking yield depends entirely on live post-launch network fee volume.
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- v2 UNISWAP V4 HOOK FLYWHEEL -->
+  <section id="flywheel" class="block">
+    <div class="sec-head">
+      <div>
+        <div class="eyebrow" style="margin-bottom:10px"><span>Uniswap v4 Hook Flywheel</span><span class="pill">0% Burn</span></div>
+        <h2>How value routes through the $EPH pool</h2>
+        <p>Buys, zaps and ETH fee buybacks all pass through the same Uniswap v4 $EPH/ETH hook pool, so network usage turns into $EPH demand and locked supply instead of sold or burned tokens.</p>
+      </div>
+    </div>
+    <div class="fly">
+      <div class="fly-step">
+        <div class="fly-n">1</div>
+        <h3>Users and AI agents pay fees</h3>
+        <p>Privacy sweeps, relayer calls, PIR scans and agent mandate checks pay protocol fees in ETH or $EPH.</p>
+        <div class="fly-tag">ETH or $EPH fees</div>
+      </div>
+      <div class="fly-step hot">
+        <div class="fly-n">2</div>
+        <h3>EphFeeRouter + EphV4HookZap buy through v4</h3>
+        <p><span class="mono">routeEthFeesWithBuyback()</span> swaps ETH fees into $EPH through the live Uniswap v4 $EPH/ETH hook pool (buyback-and-stake). $EPH fees route directly. Nothing is burned.</p>
+        <div class="fly-tag">EphV4HookZap + v4 PoolManager</div>
+      </div>
+      <div class="fly-step">
+        <div class="fly-n">3</div>
+        <h3>Fees split 40 / 50 / 10</h3>
+        <p>40% to active operators, 50% to $EPH stakers, 10% to the Insurance Reserve. New Zap-in entries buy through the same pool.</p>
+        <div class="split-mini"><span class="sb-op"></span><span class="sb-st"></span><span class="sb-in"></span></div>
+        <div class="fly-tag">0% burn</div>
+      </div>
+      <div class="fly-step">
+        <div class="fly-n">4</div>
+        <h3>Operators and holders lock $EPH</h3>
+        <p>Operators post mandatory slashable bonds. Holders lock $EPH for fee-yield and 0-fee quotas. Locked supply grows week by week.</p>
+        <div class="fly-tag">Weekly Supply Squeeze</div>
+      </div>
+    </div>
+    <div class="fly-loop">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5" stroke="#c9f31d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Loop: more private payments and agent traffic means more fees, more $EPH bought in the hook pool, more $EPH locked by operators and stakers. Slashing sends collateral to the Insurance Reserve, never to a burn address.</span>
+    </div>
+    <div class="bridge-note">Pre-mainnet implementation (eph-token-hub commit <a href="https://github.com/siriusthemaster/eph-token-hub/commit/d2ac0047728371096f395a62ddceefe71dd324cb" target="_blank" rel="noopener" style="color:var(--acc);text-decoration:underline">d2ac004</a>): <span class="mono">EphV4HookZap</span> (<span class="mono">zapEthAndStake</span> / <span class="mono">zapEthAndBond</span>) and <span class="mono">EphFeeRouter.routeEthFeesWithBuyback()</span> are verified on an Anvil Ethereum Mainnet fork against live Uniswap v4 PoolManager (1 ETH -&gt; 6,236,394.12 $EPH atomic zap+stake, 0% burn), pending third-party security review before mainnet deployment.</div>
+  </section>
+
+  <!-- v2 OPEN STANDARDS BRIDGE -->
+    <!-- v3 WHY INSTITUTIONS & AI AGENTS -->
+  <section id="institutions" class="block" aria-label="Why Institutions and AI Agents">
+    <div class="sec-head">
+      <div>
+        <div class="eyebrow" style="margin-bottom:10px"><span>Institutional Architecture</span><span class="pill emerald">P2 + x402 + ASP PoI</span></div>
+        <h2>Why Institutions &amp; AI Agents</h2>
+        <p>Autonomous agents and corporate treasuries need privacy from public graph scrapers, hard cryptographic spend limits against prompt injection, and verifiable compliance for risk teams.</p>
+      </div>
+    </div>
+    <div class="inst-card">
+      <div class="inst-grid">
+        <div class="inst-item">
+          <div class="inst-k">01 / P2 Spending Mandates</div>
+          <h3>Bounded Autonomy with 1-Block Kill-Switch</h3>
+          <p>Owners commit per-tx, daily, and epoch caps plus a depth-16 recipient allowlist into a single policy commitment. Compromised agent keys are neutralized in one block via rotateKeystoreRoot() or revokeMandate().</p>
+        </div>
+        <div class="inst-item">
+          <div class="inst-k">02 / x402 + ASP Proof of Innocence</div>
+          <h3>Institution-Safe Compliant Privacy</h3>
+          <p>Agents pay APIs and vendors over stealth and HTTP 402 channels while verifying fresh ASP innocence roots (ASP_ROOT_MAX_AGE), separating legitimate treasury privacy from illicit counterparty risk.</p>
+        </div>
+        <div class="inst-item">
+          <div class="inst-k">03 / Non-Burn $EPH Network</div>
+          <h3>Bonded Execution &amp; Zero-Fee Swarm Quotas</h3>
+          <p>Holding or staking $EPH unlocks up to 100% (0-fee) relayer rebates and 50,000 PIR queries/day for agent swarms, while network inflows route through the Uniswap v4 $EPH pool with 0% burn.</p>
+        </div>
+      </div>
+      <div class="inst-repo-row">
+        <a href="#simple">Stake $EPH in 2 Clicks</a>
+        <a href="https://github.com/siriusthemaster/private-agent-mandates" target="_blank" rel="noopener">GitHub: private-agent-mandates (P2)</a>
+        <a href="https://github.com/siriusthemaster/kohaku-private-agent-stack" target="_blank" rel="noopener">GitHub: kohaku-private-agent-stack</a>
+        <a href="https://github.com/siriusthemaster/stark-innocence-verifier" target="_blank" rel="noopener">GitHub: stark-innocence-verifier</a>
+        <a href="https://github.com/siriusthemaster/eph-token-hub" target="_blank" rel="noopener">GitHub: eph-token-hub</a>
+      </div>
+    </div>
+  </section>
+
+<section id="standards" class="block">
+    <div class="sec-head">
+      <div>
+        <div class="eyebrow" style="margin-bottom:10px"><span>Two Layers</span></div>
+        <h2>Open Standards Implemented by ephemeral</h2>
+        <p>The protocol layer is open-source Ethereum work with no token. The network layer is where $EPH bonds, fee-yield and quotas pay the operators who run it.</p>
+      </div>
+    </div>
+    <div class="mobile-scroll-hint">Swipe table horizontally to inspect all columns &rarr;</div>
+    <div class="std-wrap">
+      <table class="tbl std">
+        <thead><tr><th>Open standard / reference</th><th>What it does on Ethereum</th><th>What $EPH powers on the network layer</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td><a href="https://github.com/siriusthemaster/erc8441-ts" target="_blank" rel="noopener">ERC-8441</a></td><td>Post-quantum stealth address derivation and key binding for wallets.</td><td>PQ operator bonds for keystore sync and witness nodes.</td><td><span class="pill emerald">Public repo</span></td></tr>
+          <tr><td><a href="https://github.com/siriusthemaster/stealth-innocence-prover" target="_blank" rel="noopener">stealth-innocence-prover</a></td><td>Association-set and proof-of-innocence checks for compliant private sweeps.</td><td>ZK Prover / ASP operator bonds, slashed into Insurance on bad proofs.</td><td><span class="pill emerald">Public repo</span></td></tr>
+          <tr><td><a href="https://github.com/siriusthemaster/private-x402-agent-pay" target="_blank" rel="noopener">private-x402-agent-pay</a></td><td>Private HTTP 402 payments for AI agents.</td><td>Agent payment fees routed 40/50/10 to operators, stakers and Insurance.</td><td><span class="pill emerald">Public repo</span></td></tr>
+          <tr><td><a href="https://github.com/siriusthemaster/stealth-pir-scanner" target="_blank" rel="noopener">stealth-pir-scanner</a></td><td>Private Information Retrieval scanning of stealth announcements.</td><td>PIR node bonds and holder PIR quotas (500 to 50,000 queries per day).</td><td><span class="pill emerald">Public repo</span></td></tr>
+          <tr><td>leanPCS-Stealth</td><td>Compact aggregated proofs with self-funded stealth frames for public mempool inclusion.</td><td>Aggregator operator bonds and priority inclusion slots for holders.</td><td><span class="pill subtle">Local build</span></td></tr>
+          <tr><td>private-agent-mandates</td><td>Private spending limits, recipient allowlists and an instant kill switch for AI agents.</td><td>Mandate guard bonds for policy provers and relayers, institutional agent quotas.</td><td><span class="pill subtle">Local build</span></td></tr>
+          <tr><td>pq-escape</td><td>Pre-committed post-quantum escape hatch and recovery if ECDSA is broken.</td><td>Watchtower bonds with emergency rescue quotas for holders.</td><td><span class="pill subtle">Local build</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="bridge-note">The open-source protocol repositories stay token-free. This table only describes how the separate $EPH network layer rewards the operators of those systems.</div>
+  </section>
+
+
+  <!-- 29 Dec: AI AGENT MANDATES & KILL SWITCH (INTERACTIVE PREVIEW) -->
+  <section id="mandates" class="block" aria-labelledby="mandates-title">
+    <div class="sec-head">
+      <div>
+        <div class="eyebrow" style="margin-bottom:10px"><span>AGENT SAFETY</span><span class="pill amber">Preview</span></div>
+        <h2 id="mandates-title">AI Agent Spending Limits &amp; Kill Switch</h2>
+        <p>Decide how much your AI agent can spend each day and who it can pay. If something goes wrong, you can stop it. Try the preview below: set your limits, send a test payment, and press the kill switch.</p>
+      </div>
+    </div>
+
+    <div class="mandate-banner" role="note">
+      <span class="pill amber">Preview only</span>
+      <span>This preview runs only in your browser. It does not send real money or save any data. These controls are not available on Ethereum Mainnet yet.</span>
+    </div>
+
+    <div class="mandate-grid num">
+      <div class="panel panel-glow">
+        <div class="field-row">
+          <h3 style="font-size:17px;font-weight:700">1. Set your agent's rules</h3>
+          <span class="pill subtle">You are in control</span>
+        </div>
+        <p style="font-size:13px;color:var(--t2);margin:6px 0 16px">You choose the limits. Your agent cannot raise them, even if someone tricks it or takes it over.</p>
+
+        <div class="field">
+          <div class="field-row"><label for="m-daily">Daily spending limit (ETH)</label></div>
+          <div class="input-box"><span class="prefix">ETH</span><input id="m-daily" type="number" min="0" step="0.005" value="0.05" inputmode="decimal"></div>
+          <div class="chips" role="group" aria-label="Daily limit presets">
+            <button type="button" class="chip" data-m-daily="0.01">0.01</button>
+            <button type="button" class="chip" data-m-daily="0.02">0.02</button>
+            <button type="button" class="chip active" data-m-daily="0.05">0.05</button>
+            <button type="button" class="chip" data-m-daily="0.1">0.1</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-row"><label for="m-pertx">Limit per payment (ETH)</label></div>
+          <div class="input-box"><span class="prefix">ETH</span><input id="m-pertx" type="number" min="0" step="0.001" value="0.01" inputmode="decimal"></div>
+        </div>
+
+        <div class="field-row" style="margin-top:6px">
+          <h3 style="font-size:17px;font-weight:700">2. Agent payment</h3>
+          <span class="pill subtle" id="m-day">Day 1</span>
+        </div>
+        <div class="field" style="margin-top:10px">
+          <div class="field-row"><label for="m-amount">Payment amount (ETH)</label></div>
+          <div class="input-box"><span class="prefix">ETH</span><input id="m-amount" type="number" min="0" step="0.001" value="0.005" inputmode="decimal"></div>
+          <div class="chips" role="group" aria-label="Payment amount presets">
+            <button type="button" class="chip" data-m-amount="0.002">0.002</button>
+            <button type="button" class="chip active" data-m-amount="0.005">0.005 (API call)</button>
+            <button type="button" class="chip" data-m-amount="0.01">0.01</button>
+            <button type="button" class="chip" data-m-amount="0.015">0.015 (over payment limit)</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-row"><label id="m-recipient-label">Recipient</label></div>
+          <div class="chips" role="group" aria-labelledby="m-recipient-label" style="margin-top:0">
+            <button type="button" class="chip active" data-m-recipient="approved" aria-pressed="true">Approved service (on your allowlist)</button>
+            <button type="button" class="chip" data-m-recipient="unknown" aria-pressed="false">Unknown recipient (not on your allowlist)</button>
+          </div>
+        </div>
+
+        <div class="m-actions">
+          <div class="btn-wrap">
+            <button type="button" class="btn primary" id="btn-m-pay">Test Agent Payment</button>
+            <div class="btn-reason" id="reason-m-pay" style="display:none"></div>
+          </div>
+          <div class="btn-wrap">
+            <button type="button" class="btn" id="btn-m-inject">Simulate a Misled Agent (tries to send 0.5 ETH)</button>
+            <div class="btn-reason" id="reason-m-inject" style="display:none"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="field-row">
+          <h3 style="font-size:17px;font-weight:700">3. Your agent's spending</h3>
+          <span class="m-state" id="m-state">Active</span>
+        </div>
+
+        <div class="m-meter">
+          <div class="m-meter-top"><span>Spent today</span><span class="mono" id="m-meter-text">0 of 0.05 ETH</span></div>
+          <div class="m-track" role="progressbar" aria-label="Daily spending used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="m-track"><div class="m-fill" id="m-fill"></div></div>
+        </div>
+
+        <div class="m-stats">
+          <div class="m-stat"><div class="k">Remaining today</div><div class="v" id="m-remaining" style="color:var(--acc)">0.05 ETH</div></div>
+          <div class="m-stat"><div class="k">Payments approved</div><div class="v" id="m-approved">0</div></div>
+          <div class="m-stat"><div class="k">Payments blocked</div><div class="v" id="m-blocked">0</div></div>
+        </div>
+
+        <div class="m-actions">
+          <div class="btn-wrap">
+            <button type="button" class="btn danger" id="btn-m-kill">Kill Switch: Stop Agent</button>
+            <div class="btn-reason" id="reason-m-kill" style="display:none"></div>
+          </div>
+          <div class="btn-wrap">
+            <button type="button" class="btn" id="btn-m-nextday">Start Next Day</button>
+            <div class="btn-reason" id="reason-m-nextday" style="display:none"></div>
+          </div>
+          <div class="btn-wrap">
+            <button type="button" class="btn ghost" id="btn-m-reset" disabled data-reason="Nothing to reset yet. The preview is already at its starting state." title="Disabled: Nothing to reset yet. The preview is already at its starting state." aria-label="Reset Preview (Disabled: Nothing to reset yet. The preview is already at its starting state.)">Reset Preview</button>
+            <div class="btn-reason" id="reason-m-reset">Disabled: Nothing to reset yet. The preview is already at its starting state.</div>
+          </div>
+        </div>
+
+        <div class="m-status" id="m-status" role="status" aria-live="polite">Preview ready. Daily limit 0.05 ETH, limit per payment 0.01 ETH. Try a test payment.</div>
+
+        <div class="field-row" style="margin-top:16px"><span style="font:600 11.5px var(--mono);color:var(--t3);text-transform:uppercase">Preview activity</span></div>
+        <ul class="m-log" id="m-log"><li class="empty">No payments yet.</li></ul>
+      </div>
+    </div>
+
+    <div class="m-steps">
+      <div class="m-step"><div class="k">Spending limits</div><p>Each payment must stay within your limit per payment and your daily limit. The daily budget resets every day.</p></div>
+      <div class="m-step"><div class="k">Allowlist</div><p>Your agent can pay only recipients on the owner's allowlist. A payment to anyone else is blocked.</p></div>
+      <div class="m-step"><div class="k">Kill switch</div><p>You can remove your agent's permission to spend. The kill switch takes effect when the revocation is confirmed on chain. Until then, your agent may still be able to make payments.</p></div>
+    </div>
+    <div class="bridge-note">This preview shows only the basic spending limits and kill switch. Pressing the kill switch here simulates a revocation that has already been confirmed on chain.</div>
+  </section>
+
+  <!-- LIVE MAINNET WALLET CHECK + INTERACTIVE SANDBOX -->
+  <section id="workspace" class="block">
+    <div class="sec-head">
+      <div>
+        <h2>Live Mainnet $EPH Tier Check &amp; Interactive Sandbox</h2>
+        <p>Verify your real Ethereum Mainnet $EPH balance and Holder Tier right now with zero gas, or switch to Sandbox mode to test all 5 non-burn contracts end to end.</p>
+      </div>
+    </div>
+
+    <div class="wallet-card">
+      <div>
+        <h3 id="wallet-mode-title" style="font-size:17px;font-weight:700">Live Ethereum Mainnet $EPH Check</h3>
+        <p id="wallet-mode-desc" style="font-size:13.2px;color:var(--t2);margin-top:4px"></p>
+        <div class="wallet-meta num">
+          <div class="wm-item"><div class="wm-k">$EPH Balance</div><div class="wm-v" id="wm-bal">Not checked yet</div></div>
+          <div class="wm-item"><div class="wm-k">Holder Tier</div><div class="wm-v" style="color:var(--acc)" id="wm-tier">-</div></div>
+          <div class="wm-item"><div class="wm-k">Relayer Rebate</div><div class="wm-v" id="wm-rebate">-</div></div>
+          <div class="wm-item"><div class="wm-k">PIR Quota</div><div class="wm-v" id="wm-pir">-</div></div>
+        </div>
+      </div>
+      <div>
+        <div style="font:600 11.5px var(--mono);color:var(--t3);text-transform:uppercase;margin-bottom:7px">Read-Only Mainnet Address Lookup (0 Gas)</div>
+        <div class="lookup-row">
+          <div class="input-box">
+            <input id="lookup-addr" type="text" placeholder="0x... Ethereum address" aria-label="Ethereum address to check">
+          </div>
+          <button id="btn-lookup" type="button" class="btn">Check</button>
+        </div>
+        <div id="lookup-status" style="font-size:12px;color:var(--t3);margin-top:7px">Reads ERC-20 balanceOf on Ethereum Mainnet (0xc1A5...9F46).</div>
+      </div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="stake">1. Stake &amp; Fee-Yield</button>
+      <button type="button" class="tab-btn" data-tab="bonds">2. 5-Role Operator Bonds</button>
+      <button type="button" class="tab-btn" data-tab="quotas">3. Holder Quotas &amp; Fee Quote</button>
+      <button type="button" class="tab-btn" data-tab="insurance">4. Insurance Reserve &amp; Contracts</button>
+      <button type="button" class="tab-btn" data-tab="mandates">5. Agent Safety &amp; Kill Switch</button>
+    </div>
+
+    <!-- TAB 1: STAKE -->
+    <div class="tab-panel active" data-panel="stake">
+      <div class="two-col">
+        <div class="panel">
+          <div class="field-row">
+            <h3 style="font-size:17px;font-weight:700">EphFeeYieldStakingVault</h3>
+            <span class="pill subtle" id="sim-day">Day 0</span>
+          </div>
+          <p style="font-size:13px;color:var(--t2);margin:6px 0 16px">Stake $EPH to earn 50% of real network fees in ETH and buyback-and-stake $EPH. Choose a lock boost up to 2.0x.</p>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="sim-stake-input">Amount to Stake ($EPH)</label>
+              <span class="field-hint num">Available: <strong id="sim-wallet-eph">250,000 $EPH</strong></span>
+            </div>
+            <div class="input-box">
+              <span class="prefix">$EPH</span>
+              <input id="sim-stake-input" type="number" min="0" step="1000" value="100000">
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-row"><label>Lock Tier</label></div>
+            <div class="seg-3">
+              <button type="button" class="seg-opt" data-sim-lock="0"><div class="seg-title">Flexible</div><div class="seg-sub">1.0x</div></button>
+              <button type="button" class="seg-opt active" data-sim-lock="1"><div class="seg-title">90 Days</div><div class="seg-sub">1.5x</div></button>
+              <button type="button" class="seg-opt" data-sim-lock="2"><div class="seg-title">365 Days</div><div class="seg-sub">2.0x</div></button>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px">
+            <div class="btn-wrap">
+              <button id="btn-stake" type="button" class="btn primary">Stake $EPH</button>
+              <div id="reason-stake" class="btn-reason"></div>
+            </div>
+            <div class="btn-wrap">
+              <button id="btn-unstake" type="button" class="btn">Unstake All</button>
+              <div id="reason-unstake" class="btn-reason"></div>
+            </div>
+            <div class="btn-wrap">
+              <button id="btn-claim" type="button" class="btn">Claim ETH + $EPH Yield</button>
+              <div id="reason-claim" class="btn-reason"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel num">
+          <h3 style="font-size:17px;font-weight:700">Live Staking &amp; 40/50/10 Fee Router</h3>
+          <p style="font-size:13px;color:var(--t2);margin-top:6px">Every routed fee unit splits deterministically with 0% burn (rounding dust flows to Insurance Reserve).</p>
+
+          <div class="split-bar" aria-label="40% operators, 50% stakers, 10% insurance">
+            <div class="sb-op"></div>
+            <div class="sb-st"></div>
+            <div class="sb-in"></div>
+          </div>
+          <div class="split-legend">
+            <span><span class="dot-sq" style="background:#60a5fa"></span>40% Operators</span>
+            <span><span class="dot-sq" style="background:var(--acc)"></span>50% $EPH Stakers</span>
+            <span><span class="dot-sq" style="background:var(--emerald)"></span>10% Insurance Reserve</span>
+            <span style="color:var(--t3)">0% Burn</span>
+          </div>
+
+          <div class="out-grid" style="margin-top:18px">
+            <div class="out-card">
+              <div class="oc-k">Your Staked $EPH</div>
+              <div class="oc-v" id="sim-staked-eph">0 $EPH</div>
+              <div class="oc-s" id="sim-lock-info">No active stake</div>
+            </div>
+            <div class="out-card">
+              <div class="oc-k">Pending Real Yield</div>
+              <div class="oc-v" style="color:var(--acc)" id="sim-pending">0.0000 ETH + 0.0 $EPH</div>
+              <div class="oc-s">Claimable in Sandbox</div>
+            </div>
+            <div class="out-card">
+              <div class="oc-k">Total Claimed</div>
+              <div class="oc-v" id="sim-claimed">0.0000 ETH + 0.0 $EPH</div>
+              <div class="oc-s">50% Staker Pool</div>
+            </div>
+            <div class="out-card">
+              <div class="oc-k">Routed to Operators</div>
+              <div class="oc-v" id="sim-op-fees">0.0000 ETH + 0.0 $EPH</div>
+              <div class="oc-s">40% Active Operator Pool</div>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">
+            <div class="btn-wrap">
+              <button id="btn-sim-fees" type="button" class="btn sm primary">Simulate Fee Inflow (+0.5 ETH, +10k $EPH)</button>
+              <div id="reason-sim-fees" class="btn-reason"></div>
+            </div>
+            <div class="btn-wrap">
+              <button id="btn-adv-1" type="button" class="btn sm">Advance +1 Day</button>
+              <div id="reason-adv-1" class="btn-reason"></div>
+            </div>
+            <div class="btn-wrap">
+              <button id="btn-adv-7" type="button" class="btn sm">Advance +7 Days</button>
+              <div id="reason-adv-7" class="btn-reason"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: OPERATOR BONDS -->
+    <div class="tab-panel" data-panel="bonds">
+      <div style="margin-bottom:14px;color:var(--t2);font-size:13.5px">
+        <strong>EphOperatorBondRegistry:</strong> Every network operator locks slashable $EPH collateral per role. Unbonding requires a 7-day cooldown during which bonds remain 100% slashable directly into the Insurance Reserve.
+      </div>
+      <div id="roles-grid" class="role-grid"></div>
+      <!-- 29 Dec: link to the operator bond console preview at /network/bonds -->
+      <div class="panel" id="bond-console-link" style="margin-top:14px">
+        <div class="field-row">
+          <h3 style="font-size:17px;font-weight:700">Operator Bond Console</h3>
+          <span class="pill amber">Pre-mainnet preview</span>
+        </div>
+        <p style="font-size:13px;color:var(--t2);margin:6px 0 14px">See the minimum $EPH bond for each of the 5 roles, try posting, topping up and withdrawing a bond in a labeled simulation, and browse the sample public bond registry. Sample data only. Real bond transactions stay off until an independent security review and deployment.</p>
+        <a class="btn primary" href="/network/bonds">Open the Operator Bond Console</a>
+      </div>
+    </div>
+
+    <!-- TAB 3: HOLDER QUOTAS -->
+    <div class="tab-panel" data-panel="quotas">
+      <div class="panel">
+        <h3 style="font-size:17px;font-weight:700;margin-bottom:6px">EphHolderQuotaOracle (Hold-to-Use Utility)</h3>
+        <p style="font-size:13.2px;color:var(--t2);margin-bottom:16px">Wallets, privacy power users, and AI agent swarms unlock deterministic relayer fee rebates and daily PIR quotas simply by holding or staking $EPH.</p>
+        <div style="overflow-x:auto">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th>Tier</th>
+                <th>Minimum $EPH</th>
+                <th>Relayer Fee Rebate</th>
+                <th>Daily PIR Scan Quota</th>
+                <th>Inclusion Priority</th>
+              </tr>
+            </thead>
+            <tbody id="quotas-tbody"></tbody>
+          </table>
+        </div>
+        <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--line);display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <label for="quote-base-eth" style="font-size:13px;color:var(--t2);font-weight:600">Test Base Relayer Fee (ETH):</label>
+          <div class="input-box" style="width:150px;height:36px">
+            <input id="quote-base-eth" type="number" min="0" step="0.001" value="0.005">
+          </div>
+          <span id="quote-result" class="mono" style="font-size:12.5px;color:var(--acc)"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: INSURANCE & CONTRACTS -->
+    <div class="tab-panel" data-panel="insurance">
+      <div class="two-col">
+        <div class="panel num">
+          <h3 style="font-size:17px;font-weight:700">EphInsuranceReserveVault</h3>
+          <p style="font-size:13px;color:var(--t2);margin:6px 0 14px">Receives 10% of all routed fees plus 100% of slashed operator bonds. Protected by a 2-day timelock and a strict 10% maximum single-claim cap.</p>
+          <div class="out-grid">
+            <div class="out-card">
+              <div class="oc-k">Reserve ETH</div>
+              <div class="oc-v" id="ins-eth">1.2500 ETH</div>
+              <div class="oc-s">Protocol-owned protection</div>
+            </div>
+            <div class="out-card">
+              <div class="oc-k">Reserve $EPH</div>
+              <div class="oc-v" style="color:var(--emerald)" id="ins-eph">15,000.0 $EPH</div>
+              <div class="oc-s">Fees + 100% of slashed bonds</div>
+            </div>
+            <div class="out-card">
+              <div class="oc-k">Total Slashed to Insurance</div>
+              <div class="oc-v" id="ins-slashed">0.0 $EPH</div>
+              <div class="oc-s">0 $EPH burned (0x0 &amp; 0x..dEaD = 0)</div>
+            </div>
+            <div class="out-card">
+              <div class="oc-k">Max Single Claim (10% Cap)</div>
+              <div class="oc-v" style="font-size:15px" id="ins-cap">1,500.0 $EPH / 0.1250 ETH</div>
+              <div class="oc-s">2-day mandatory timelock</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" id="contracts">
+          <h3 style="font-size:17px;font-weight:700">$EPH Token &amp; Non-Burn Contract Suite</h3>
+          <p style="font-size:13px;color:var(--t2);margin-top:6px">
+            <strong>$EPH Mainnet Contract (Ethereum):</strong><br>
+            <span class="mono" style="color:var(--t1);word-break:break-all">0xc1A5D2A623C44408553Fe720570530e1710b9F46</span>
+          </p>
+          <div class="contract-links">
+            <a class="ext-link" href="https://etherscan.io/token/0xc1A5D2A623C44408553Fe720570530e1710b9F46" target="_blank" rel="noopener">Etherscan ($EPH)</a>
+            <a class="ext-link" href="https://sourcify.dev/#/lookup/0xc1A5D2A623C44408553Fe720570530e1710b9F46" target="_blank" rel="noopener">Sourcify ($EPH)</a>
+            <a class="ext-link" href="/eph">$EPH Token Proof</a>
+            <a class="ext-link" href="/stats">Unified Proof Hub</a>
+            <a class="ext-link" href="https://github.com/siriusthemaster/eph-token-hub/commit/d2ac0047728371096f395a62ddceefe71dd324cb" target="_blank" rel="noopener">eph-token-hub (d2ac004)</a>
+            <a class="ext-link" href="https://github.com/siriusthemaster/eph-token-hub/blob/d2ac0047728371096f395a62ddceefe71dd324cb/contracts/src/EphV4HookZap.sol" target="_blank" rel="noopener">EphV4HookZap.sol</a>
+          </div>
+          <div style="margin-top:16px;font-size:12.8px;color:var(--t2);line-height:1.55">
+            <strong>6 Non-Burn Contracts (Solidity 0.8.28, Pre-Mainnet Preview, commit d2ac004):</strong><br>
+            1. <span class="mono">EphOperatorBondRegistry</span> (5 roles, 7d unbond, 100% slash to insurance)<br>
+            2. <span class="mono">EphFeeYieldStakingVault</span> (1.0x / 1.5x / 2.0x lock boosts, ETH + $EPH yield)<br>
+            3. <span class="mono">EphFeeRouter</span> (40/50/10 split, 0% burn, <span class="mono">routeEthFeesWithBuyback</span>)<br>
+            4. <span class="mono">EphHolderQuotaOracle</span> (4 tiers, 0-fee Swarm quota at 100k $EPH)<br>
+            5. <span class="mono">EphInsuranceReserveVault</span> (2d timelock, 10% cap)<br>
+            6. <span class="mono">EphV4HookZap</span> (<span class="mono">zapEthAndStake</span> / <span class="mono">zapEthAndBond</span> via Uniswap v4 <span class="mono">0x0000...8A90</span> &amp; Hook <span class="mono">0xb742...68cc</span>)
+          </div>
+        </div>
+      </div>
+
+      <div class="honesty">
+        <h3>What proofs and tests do not cover</h3>
+        <ul>
+          <li><strong>Pre-mainnet status:</strong> The 6 non-burn contracts (including <span class="mono">EphV4HookZap</span> in commit <span class="mono">d2ac004</span>) have passed 46/46 unit, 12/12 commit-SHA fuzz (6,144 runs), 12/12 stateful invariants, and 3/3 Anvil Ethereum Mainnet fork tests plus Slither (<span class="mono">--fail-medium</span> 0 High / 0 Medium findings) locally, and are pending external security review before Ethereum Mainnet deployment.</li>
+          <li><strong>Live wallet reads only:</strong> Connecting a wallet today performs a read-only Mainnet ERC-20 <span class="mono">balanceOf</span> check on <span class="mono">0xc1A5D2A623C44408553Fe720570530e1710b9F46</span> with zero gas and zero transaction signing.</li>
+          <li><strong>Zap estimates and supply squeeze:</strong> Path A estimates use the live spot price and ignore pool fee, hook fee and price impact. The Supply Squeeze Tracker reads 0% locked while the staking and bond vaults are in pre-mainnet preview. Atomic zap-and-stake and buyback swaps through the live Uniswap v4 hook pool are verified on an Anvil Ethereum Mainnet fork, not yet deployed to Ethereum Mainnet.</li>
+          <li><strong>ERC-20 assumption &amp; scenario math:</strong> Contracts assume standard ERC-20 transfer semantics without fee-on-transfer hooks. Calculator outputs are scenario math from user-selected assumptions, not guaranteed yield or financial advice.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- TAB 5: AGENT MANDATES & KILL SWITCH -->
+    <div class="tab-panel" data-panel="mandates">
+      <div class="two-col">
+        <div class="panel">
+          <div class="field-row">
+            <h3 style="font-size:17px;font-weight:700">AI Agent Spending Limits &amp; Kill Switch</h3>
+            <span class="pill amber">Preview</span>
+          </div>
+          <p style="font-size:13px;color:var(--t2);margin:6px 0 14px">Set a daily limit and a limit per payment for each AI agent, and choose who it can pay. The kill switch stops the agent once its revocation is confirmed on chain.</p>
+          <a class="btn primary" href="#mandates">Try the Agent Safety Preview</a>
+        </div>
+        <div class="panel" id="deploy-registry">
+          <div class="field-row">
+            <h3 style="font-size:17px;font-weight:700">Ethereum Contract Addresses</h3>
+            <span class="pill amber" id="deploy-state-pill">Preview</span>
+          </div>
+          <p style="font-size:13px;color:var(--t2);margin:6px 0 4px" id="deploy-state-text">These features are still in preview. Contract addresses will appear here after the external security review and launch on Ethereum Mainnet.</p>
+          <ul class="deploy-list" id="deploy-list"></ul>
+          <!-- Single config: MAINNET_DEPLOYED_ADDRESSES at the top of /eph-network.js. -->
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot-in">
+    <span>EPH Network | ephemeral private Ethereum | $EPH: 0xc1A5D2A623C44408553Fe720570530e1710b9F46</span>
+    <div class="foot-links">
+      <a href="/">Home</a>
+      <a href="/receive">Private Receive</a>
+      <a href="/stats">Proof Hub</a>
+      <a href="/eph">$EPH Proof</a>
+      <a href="https://github.com/siriusthemaster" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://x.com/ephemeral_eth" target="_blank" rel="noopener">X</a>
+    </div>
+  </div>
+</footer>
+
+<script src="/eph-network.js" defer></script>
+<script src="/pilot-live.js" defer></script>
+</body>
+</html>
