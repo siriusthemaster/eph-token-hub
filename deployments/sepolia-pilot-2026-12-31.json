@@ -1,0 +1,404 @@
+{
+  "sourceCommit": "8e4b853a2267bd45b2974be54c201c8929c8f879",
+  "deployment": {
+    "allowlistEnabled": true,
+    "bondCapEph": 100000,
+    "chainId": 11155111,
+    "deployer": "0xCa0569E99187dC150453b2EC940e0DEf4b8A012D",
+    "insuranceReserveVault": "0x4D9aE814f98FE793E534b3fBad14F06Ae2a6B6d5",
+    "mode": "sepolia-broadcast",
+    "pendingGovernance": "0xC01f2867E2c25F403044c6a77A3E300666B8149a",
+    "pilotBondRegistry": "0x6ff652660869Ba36814527e41A18906162f5d13C",
+    "safe": "0xCa0569E99187dC150453b2EC940e0DEf4b8A012D",
+    "timelock": "0xC01f2867E2c25F403044c6a77A3E300666B8149a",
+    "timelockDelaySeconds": 30,
+    "token": "0xdd4d741fc1e26e8475BFa36abf99F28D983A2990"
+  },
+  "verification": {
+    "MockEPH": {
+      "address": "0xdd4d741fc1e26e8475BFa36abf99F28D983A2990",
+      "match": "exact_match",
+      "creationMatch": "exact_match",
+      "runtimeMatch": "exact_match",
+      "hasCode": true
+    },
+    "OpenZeppelin TimelockController": {
+      "address": "0xC01f2867E2c25F403044c6a77A3E300666B8149a",
+      "match": "exact_match",
+      "creationMatch": "exact_match",
+      "runtimeMatch": "exact_match",
+      "hasCode": true
+    },
+    "EphInsuranceReserveVault": {
+      "address": "0x4D9aE814f98FE793E534b3fBad14F06Ae2a6B6d5",
+      "match": "exact_match",
+      "creationMatch": "exact_match",
+      "runtimeMatch": "exact_match",
+      "hasCode": true
+    },
+    "EphPilotBondRegistry": {
+      "address": "0x6ff652660869Ba36814527e41A18906162f5d13C",
+      "match": "exact_match",
+      "creationMatch": "exact_match",
+      "runtimeMatch": "exact_match",
+      "hasCode": true
+    }
+  },
+  "transactions": [
+    {
+      "step": "Deploy MockEPH",
+      "tx": "0x48d579a9388075b2ade850942da3db5e4a8080da0cbc68a684c5c38303ba70cf",
+      "status": "success",
+      "result": "success"
+    },
+    {
+      "step": "Deploy TimelockController",
+      "tx": "0x6c646049eaf581f48062f6e6c9f5e3e0c7a2c238f09cadf26c7f21b2660935eb",
+      "status": "success",
+      "result": "success"
+    },
+    {
+      "step": "Deploy EphInsuranceReserveVault",
+      "tx": "0xfb22329c0fd8990c6b1437b73c985d3db304c714202d8c4f50b30657f4aec305",
+      "status": "success",
+      "result": "success"
+    },
+    {
+      "step": "Deploy EphPilotBondRegistry",
+      "tx": "0x5374dad8b46e67e5ab0df0dac7d4c4f447609a889dcde44a36a7305dbd50c406",
+      "status": "success",
+      "result": "success"
+    },
+    {
+      "step": "Wire EphInsuranceReserveVault.setBondRegistry(address)",
+      "tx": "0x6f30820cfc7199e2c0c297089534a3f50c2cd6b599b6c2ef8f786994172a6316",
+      "status": "success",
+      "result": "success"
+    },
+    {
+      "step": "Wire EphInsuranceReserveVault.transferGovernance(address)",
+      "tx": "0x16e92e25addd42fd82ae1d47320bde7251f97434bc46b607399684ca32cb24fc",
+      "status": "success",
+      "result": "success"
+    },
+    {
+      "step": "Wire EphPilotBondRegistry.transferGovernance(address)",
+      "tx": "0x314da9769f1063b23eb6491e2103e6dbc7d22b62f63f9611626823ed590eb2ad",
+      "status": "success",
+      "result": "success"
+    },
+    {
+      "step": "Schedule governance acceptance",
+      "tx": "0x66ae4076965ad486d2d46ed44033e397fd6d816d7b2dbb97d6944ac15d3dca4f",
+      "status": "success",
+      "block": 12450000,
+      "gasUsed": 146355,
+      "result": "timelock delay 30 seconds"
+    },
+    {
+      "step": "Early timelock execution",
+      "tx": null,
+      "status": "eth_call reverted",
+      "result": "TimelockUnexpectedOperationState(bytes32,bytes32)",
+      "revertData": "0x5ead8eb53c732a540a063bbc2ea795d65bdc44c37669b8679d70a3e7fc1a39fe134ed55b0000000000000000000000000000000000000000000000000000000000000004"
+    },
+    {
+      "step": "Execute governance acceptance",
+      "tx": "0xf6358a0736e33f3728034606d8680daea262e91793bd4f7d203214e4d1748128",
+      "status": "success",
+      "block": 12450015,
+      "gasUsed": 109357,
+      "result": "executed through TimelockController"
+    },
+    {
+      "step": "Bond for non-allowlisted operator",
+      "tx": "0x9727dfcbb36bd311012bdddf4ed9336a5f294c7b9a573e3572dd91d8e2941432",
+      "status": "reverted",
+      "block": 12450016,
+      "gasUsed": 35025,
+      "result": "NotAllowlisted(0x00000000000000000000000000000000e0b10001)",
+      "revertData": "0x6f7a527500000000000000000000000000000000000000000000000000000000e0b10001"
+    },
+    {
+      "step": "Direct allowlist change by Safe stand-in",
+      "tx": "0x1938d865f0c5fce6d747ac7da1c3f335f111f19b0e2e2d3f3089c187aa68d795",
+      "status": "reverted",
+      "block": 12450017,
+      "gasUsed": 19352,
+      "result": "NotGovernance()",
+      "revertData": "0xb56f932c"
+    },
+    {
+      "step": "Schedule operator allowlist",
+      "tx": "0xb1343dec168c6029d7d5ab517617df616423dbe3ee58690beaeb5e579ec67453",
+      "status": "success",
+      "block": 12450018,
+      "gasUsed": 141545,
+      "result": "timelock delay 30 seconds"
+    },
+    {
+      "step": "Execute operator allowlist",
+      "tx": "0x20ff7637008ba6824c510112fea29b890661afdf01c01b7931d247627d90b7cb",
+      "status": "success",
+      "block": 12450022,
+      "gasUsed": 159522,
+      "result": "executed through TimelockController"
+    },
+    {
+      "step": "Non-allowlisted payer bonding for allowlisted operator",
+      "tx": null,
+      "status": "eth_call reverted",
+      "result": "NotAllowlisted(address)",
+      "revertData": "0x6f7a527500000000000000000000000000000000000000000000000000000000e0b10002"
+    },
+    {
+      "step": "Approve bond registry",
+      "tx": "0xf77f851142c14e45aca5706d73515f565149f0fe9c3be750809082b712a8b78e",
+      "status": "success",
+      "block": 12450023,
+      "gasUsed": 128082,
+      "result": "approved 200,000 mock EPH"
+    },
+    {
+      "step": "Bond 10,000 mock EPH",
+      "tx": "0x0f46a7b00c91c59a67144597c1a9b8e872a4abcef15e46c027585685da435067",
+      "status": "success",
+      "block": 12450024,
+      "gasUsed": 616597,
+      "result": "10,000 mock EPH bonded for operator"
+    },
+    {
+      "step": "Over-cap bond: additional 90,001",
+      "tx": "0xd88a00e356da7fb717fc1f4b1d53c9e1aa20e7a3bce8948b336fa416e4ddb029",
+      "status": "reverted",
+      "block": 12450025,
+      "gasUsed": 39457,
+      "result": "BondCapExceeded(100001, 100000)",
+      "revertData": "0xb8ef812400000000000000000000000000000000000000000000152d10a897fe9de4000000000000000000000000000000000000000000000000152d02c7e14af6800000"
+    },
+    {
+      "step": "Safe stand-in lowers cap to 20,000",
+      "tx": "0xb46486b9cdc4d3b9a630f145b04d497a6e1aa6da9ba7aa248fcb2b3495ca5c43",
+      "status": "success",
+      "block": 12450026,
+      "gasUsed": 33963,
+      "result": "cap 100,000 -> 20,000"
+    },
+    {
+      "step": "Safe stand-in tries to raise cap",
+      "tx": "0x47ef7795ede0d630897b6de6831118ad4dc8195e9b9091fdf1d6916c19cdff58",
+      "status": "reverted",
+      "block": 12450027,
+      "gasUsed": 17759,
+      "result": "NotGovernance()",
+      "revertData": "0xb56f932c"
+    },
+    {
+      "step": "Safe stand-in tries to lower cap below bonded",
+      "tx": "0x39c3a4fe62a036180df2284c1547af5633c5532f32da3e7c619054eb681262e3",
+      "status": "reverted",
+      "block": 12450028,
+      "gasUsed": 22238,
+      "result": "CapBelowTotalBonded(5000, 10000)",
+      "revertData": "0x6490e2bc00000000000000000000000000000000000000000000010f0cf064dd5920000000000000000000000000000000000000000000000000021e19e0c9bab2400000"
+    },
+    {
+      "step": "Over lowered cap: additional 10,001",
+      "tx": "0x75c91e7b83c52a81c548b8c3ee6be201ad04ed03998df17c6cd9636902ce00af",
+      "status": "reverted",
+      "block": 12450030,
+      "gasUsed": 39457,
+      "result": "BondCapExceeded(20001, 20000)",
+      "revertData": "0xb8ef812400000000000000000000000000000000000000000000043c41a24a290be4000000000000000000000000000000000000000000000000043c33c1937564800000"
+    },
+    {
+      "step": "Direct slash request by Safe stand-in",
+      "tx": null,
+      "status": "eth_call reverted",
+      "result": "NotSlasher()",
+      "revertData": "0xdabc4ad9"
+    },
+    {
+      "step": "Timelock slash request above 50%",
+      "tx": null,
+      "status": "eth_call reverted",
+      "result": "InvalidSlashBps()",
+      "revertData": "0x097ce16d"
+    },
+    {
+      "step": "Schedule 50% slash request",
+      "tx": "0x682a48e801705c1ceca28424b614bef904d26701fd91d333f9e03a4c5b721237",
+      "status": "success",
+      "block": 12450031,
+      "gasUsed": 142758,
+      "result": "timelock delay 30 seconds"
+    },
+    {
+      "step": "Execute 50% slash request",
+      "tx": "0x0be24bd43b4783ff3b73a769bdc74aae8657bf074e1d140d4bb0f520c8661927",
+      "status": "success",
+      "block": 12450034,
+      "gasUsed": 613677,
+      "result": "executed through TimelockController"
+    },
+    {
+      "step": "Schedule slash execution",
+      "tx": "0x4034da7d8ff2bc8e6c7022c11aff8b21059466b340ba4229f6b960418177b61c",
+      "status": "success",
+      "block": 12450035,
+      "gasUsed": 141107,
+      "result": "timelock delay 30 seconds"
+    },
+    {
+      "step": "Early slash execution during notice",
+      "tx": "0xe713b5cd1fc8bb347a3dc636c25dfad5aed3c1fa960841c2ff9db426f4ad25dc",
+      "status": "reverted",
+      "block": 12450039,
+      "gasUsed": 48073,
+      "result": "SlashNoticeActive(uint64)",
+      "revertData": "0xe0d90194000000000000000000000000000000000000000000000000000000006b3a7230"
+    }
+  ],
+  "finalPublicState": {
+    "block": 12450060,
+    "timestamp": 1798733556,
+    "cap": "20000",
+    "totalBonded": "10000",
+    "totalSlashed": "0",
+    "operatorActiveBond": "10000",
+    "registryBalance": "10000",
+    "insuranceBalance": "0",
+    "insuranceTotalSlashedEPH": "0",
+    "tokenSupply": "1000000000",
+    "registryGovernance": "0xc01f2867e2c25f403044c6a77a3e300666b8149a",
+    "insuranceGovernance": "0xc01f2867e2c25f403044c6a77a3e300666b8149a",
+    "slasher": "0xc01f2867e2c25f403044c6a77a3e300666b8149a",
+    "capGuardian": "0xca0569e99187dc150453b2ec940e0def4b8a012d"
+  },
+  "slash": {
+    "operator": "0x00000000000000000000000000000000e0b10001",
+    "role": 0,
+    "slashBps": 5000,
+    "evidenceHash": "0xe574fae17c0fd3a80e24f2ee37ef1a3ec509a4f24fa7775c266a6650888de0e2",
+    "requestedAt": 1798733232,
+    "executableAt": 1798992432,
+    "expiresAt": 1799597232,
+    "state": 1
+  },
+  "fork": {
+    "initial": {
+      "block": 12450039,
+      "timestamp": 1798733292,
+      "cap": "20000",
+      "totalBonded": "10000",
+      "totalSlashed": "0",
+      "operatorActiveBond": "10000",
+      "registryBalance": "10000",
+      "insuranceBalance": "0",
+      "insuranceTotalSlashedEPH": "0",
+      "tokenSupply": "1000000000",
+      "registryGovernance": "0xc01f2867e2c25f403044c6a77a3e300666b8149a",
+      "insuranceGovernance": "0xc01f2867e2c25f403044c6a77a3e300666b8149a",
+      "slasher": "0xc01f2867e2c25f403044c6a77a3e300666b8149a",
+      "capGuardian": "0xca0569e99187dc150453b2ec940e0def4b8a012d"
+    },
+    "final": {
+      "block": 12450041,
+      "timestamp": 1798992433,
+      "cap": "20000",
+      "totalBonded": "5000",
+      "totalSlashed": "5000",
+      "operatorActiveBond": "5000",
+      "registryBalance": "5000",
+      "insuranceBalance": "5000",
+      "insuranceTotalSlashedEPH": "5000",
+      "tokenSupply": "1000000000",
+      "registryGovernance": "0xc01f2867e2c25f403044c6a77a3e300666b8149a",
+      "insuranceGovernance": "0xc01f2867e2c25f403044c6a77a3e300666b8149a",
+      "slasher": "0xc01f2867e2c25f403044c6a77a3e300666b8149a",
+      "capGuardian": "0xca0569e99187dc150453b2ec940e0def4b8a012d"
+    },
+    "slash": {
+      "operator": "0x00000000000000000000000000000000e0b10001",
+      "role": 0,
+      "slashBps": 5000,
+      "evidenceHash": "0xe574fae17c0fd3a80e24f2ee37ef1a3ec509a4f24fa7775c266a6650888de0e2",
+      "requestedAt": 1798733232,
+      "executableAt": 1798992432,
+      "expiresAt": 1799597232,
+      "state": 2
+    },
+    "steps": [
+      {
+        "step": "Fork: slash before notice ends",
+        "tx": null,
+        "status": "eth_call reverted",
+        "result": "SlashNoticeActive(uint64)",
+        "revertData": "0xe0d90194000000000000000000000000000000000000000000000000000000006b3a7230"
+      },
+      {
+        "step": "Fork: slash after execution window",
+        "tx": null,
+        "status": "eth_call reverted",
+        "result": "SlashRequestExpired(uint64)",
+        "revertData": "0x46d8d42b000000000000000000000000000000000000000000000000000000006b43acb0"
+      },
+      {
+        "step": "Execute slash execution",
+        "tx": "0xfde086316239f4c8e34e1d8150d93e36b8212cea26dc40ba09279151a2c7b633",
+        "status": "success",
+        "block": 12450041,
+        "gasUsed": 497227,
+        "result": "executed through TimelockController"
+      },
+      {
+        "step": "Fork: execute same slash again",
+        "tx": "0xb7bc7e3717b3d0d0697087ae56aeb63c728f7c67110c8bd423b824aa452d961e",
+        "status": "reverted",
+        "block": 12450042,
+        "gasUsed": 32063,
+        "result": "NotSlasher()",
+        "revertData": "0xdabc4ad9"
+      },
+      {
+        "step": "Fork: timelock replays executed slash",
+        "tx": null,
+        "status": "eth_call reverted",
+        "result": "SlashNotPending(uint256)",
+        "revertData": "0xda67c62e0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    ]
+  },
+  "verifiedTransactionCount": 24,
+  "feesWei": 54999772940615,
+  "balanceWei": 49945000227059385,
+  "mainnetReadOnly": {
+    "chainId": 1,
+    "block": 26751374,
+    "latestNonce": 12,
+    "pendingNonce": 12,
+    "contracts": {
+      "timelock": {
+        "nonce": 12,
+        "computed": "0x67ff8276E4510FEC82BFEA43ac454CeBDF2d3f71",
+        "previous": "0x67ff8276E4510FEC82BFEA43ac454CeBDF2d3f71",
+        "matches": true,
+        "code": "0x"
+      },
+      "insurance": {
+        "nonce": 13,
+        "computed": "0x249A13776042926a128F9fEeEF5D345c81C1Af5d",
+        "previous": "0x249A13776042926a128F9fEeEF5D345c81C1Af5d",
+        "matches": true,
+        "code": "0x"
+      },
+      "registry": {
+        "nonce": 14,
+        "computed": "0xDffBA97aC08B7D7d1a090052533C1916eB829209",
+        "previous": "0xDffBA97aC08B7D7d1a090052533C1916eB829209",
+        "matches": true,
+        "code": "0x"
+      }
+    }
+  }
+}
