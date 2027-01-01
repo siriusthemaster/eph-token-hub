@@ -67,7 +67,6 @@ Each folder under `modules/` is the separate `$EPH` economic layer of one protoc
 | --- | --- | --- |
 | [`modules/stark-innocence-verifier`](modules/stark-innocence-verifier/README.md) | `EphProverBondMarket` | Slashable `$EPH` collateral for innocence-proof provers |
 | [`modules/eip8571-pq-stealth-keystore`](modules/eip8571-pq-stealth-keystore/README.md) | `EphKeystoreSyncRelayerBond` | Bonded relayers mirroring keystore stealth epoch records L1 to L2 |
-| [`modules/hegota-8141-stealth-paymaster`](modules/hegota-8141-stealth-paymaster/README.md) | `Eph8141PaymasterBond` | Slashable `$EPH` bonds for EIP-8141 stealth paymasters and inclusion sponsors |
 | [`modules/xmss-stateless-stealth-signer`](modules/xmss-stateless-stealth-signer/README.md) | `EphXmssWitnessBond` | Slashable bonds for XMSS leaf-index witnesses |
 | [`modules/kohaku-private-agent-stack`](modules/kohaku-private-agent-stack/README.md) | `EphPrivacySettlementHub` | Economic settlement for the private AI agent payment stack |
 | [`modules/leanpcs-stealth`](modules/leanpcs-stealth/README.md) | `EphLeanPcsAggregatorBond` | Bonds for leanPCS proof aggregators and gas-note batchers |
