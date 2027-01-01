@@ -2,7 +2,7 @@
 
 Author: Sirius (@siriusthemaster)
 
-A unified, audit-ready implementation of the zero-burn `$EPH` economic layer, Uniswap v4 Hook Zap & Buyback adapter, 8 protocol operator-bond modules, and an offline single-file Token Hub UX. Nothing in this repository is deployed to Ethereum mainnet yet; the contracts are pre-mainnet and scheduled for external security review (Sayfer).
+A unified, audit-ready implementation of the zero-burn `$EPH` economic layer, Uniswap v4 Hook Zap & Buyback adapter, 7 protocol operator-bond modules, and an offline single-file Token Hub UX. Nothing in this repository is deployed to Ethereum mainnet yet; the contracts are pre-mainnet and scheduled for external security review (Sayfer).
 
 Supply policy: **0% Burn / 100% Real Yield & Collateral**. No contract in this repository can reduce the `$EPH` total supply or send tokens to `0x0` / `0x...dEaD`. Slashed operator bonds move 100% to the protocol-owned insurance reserve.
 
@@ -59,7 +59,7 @@ Target token: `$EPH` on Ethereum mainnet, `0xc1A5D2A623C44408553Fe720570530e1710
 
 Supporting libraries/utilities: `contracts/src/libraries/SafeTransferLib.sol`, `contracts/src/utils/ReentrancyGuard.sol`, `contracts/src/interfaces/IPoolManagerV4.sol`, `contracts/src/interfaces/IERC20.sol`.
 
-### Protocol Operator-Bond Modules (8)
+### Protocol Operator-Bond Modules (7)
 
 Each folder under `modules/` is the separate `$EPH` economic layer of one protocol reference. Every module keeps its own Foundry project; install `forge-std` into its `lib/` (or `contracts/lib/` next to its `foundry.toml`) before running `forge test`.
 
